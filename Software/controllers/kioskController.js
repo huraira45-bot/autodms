@@ -18,6 +18,7 @@ exports.getLiveJobs = async (req, res) => {
                    j.VehicleRegNo,
                    j.ReceiptDate,
                    j.PromisedDate,
+                   FORMAT(j.PromisedDate, 'dd MMM, hh:mm tt', 'en-US') AS PromisedDateText,
                    -- Owner report 2026-07-20 (v3): ReceiptDate is unreliable
                    -- (frontend TZ double-shift stored it 10h off wall-clock).
                    -- EntryUserDateTime is set server-side via GETDATE() at

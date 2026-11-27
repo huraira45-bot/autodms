@@ -415,6 +415,10 @@ function JobCard({ j, accent, soft, isReady, isService, delayIndex }) {
                     </div>
                 )}
 
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, color: '#334155', fontSize: 13, fontWeight: 700 }}>
+                    <Clock size={13} /> Promised: {j.PromisedDateText || 'Not set'}
+                </div>
+
                 <div style={S.cardBottom}>
                     <span>In · {receiptLabel || '—'}</span>
                     <span style={{ color: overdue ? '#b45309' : '#94a3b8', fontWeight: overdue ? 700 : 500 }}>

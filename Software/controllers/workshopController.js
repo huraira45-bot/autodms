@@ -934,7 +934,7 @@ exports.getJobCardById = async (req, res) => {
         const pool = await getPool();
         const jc = await pool.request()
             .input('id', sql.Int, req.params.id)
-            .query('SELECT * FROM vw_WorkshopJobCards WHERE JobCardId = @id');
+            .query("SELECT *, FORMAT(PromisedDate, 'dd MMM yyyy, hh:mm tt', 'en-US') AS PromisedDateText FROM vw_WorkshopJobCards WHERE JobCardId = @id");
         if (jc.recordset.length === 0) return res.status(404).json({ error: 'Job Card not found' });
 
         const labour = await pool.request()

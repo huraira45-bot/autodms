@@ -167,7 +167,8 @@ export default function WorkOrderPrint({ apiBase = '/api/workshop/job-cards' }) 
                         <td className="lbl">Frame #</td><td className="val">{jc.ChasisNo || ''}</td>
                         <td className="lbl">V. Type</td><td className="val">{jc.VehicleCode || ''}</td>
                         <td className="lbl">S.A Name</td><td colSpan={2} className="val">{jc.ServiceAdvisor || ''}</td>
-                        <td colSpan={2} className="val">&nbsp;</td>
+                        <td className="lbl">Promised delivery</td>
+                        <td className="val">{jc.PromisedDateText || 'Not set'}</td>
                     </tr>
                     <tr>
                         <td className="lbl">Eng #</td><td className="val">{jc.EngineNo || ''}</td>
