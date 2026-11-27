@@ -28,6 +28,7 @@
 const { sql, getPool } = require('../config/db');
 const salesExecutives = require('../services/salesExecutiveService');
 const { parseDeliveryMonth } = require('../services/bookingDeliveryMonthService');
+const { parseDmsBookingNumber } = require('../services/bookingDmsNumberService');
 const { logBookingTransition } = require('./salesBookingController');
 const { assertVoucherLinkable,CUSTOMER_AMOUNT_SQL,LINKED_AMOUNT_SQL,NONLINKED_PAYMENT_SQL,LOCK_VOUCHER_SQL } = require('../services/historicalVoucherAllocationService');
 const { MASTER_AMOUNT_SQL,MASTER_LINKED_SQL,linkMasterVoucher,GENERATED_SALES_SOURCES } = require('../services/historicalMasterAllocationService');
@@ -99,6 +100,11 @@ exports.createBooking = async (req, res) => {
         const b = req.body || {};
         if (b.IsExtremeHistorical != null && typeof b.IsExtremeHistorical !== 'boolean') return res.status(400).json({error: 'Invalid Extreme Historical Booking option.'});
         const extreme = b.IsExtremeHistorical === true;
+        let dmsBookingNumber = null;
+        if (extreme && b.DMSBookingNumber != null && b.DMSBookingNumber !== '') {
+            try { dmsBookingNumber = parseDmsBookingNumber(b.DMSBookingNumber); }
+            catch (err) { return res.status(400).json({ error: err.message }); }
+        }
         if (String(b.HistoricalVoucherReference || '').length > 100 || String(b.HistoricalEntryNotes || '').length > 2000) return res.status(400).json({error: 'Voucher reference must be at most 100 characters and entry notes at most 2000.'});
         let customerPaid = 0, masterPaid = 0;
         const entryPaymentMode = b.HistoricalPaymentMode || 'BankTransfer';
@@ -168,6 +174,7 @@ exports.createBooking = async (req, res) => {
                 .input('po', sql.NVarChar(100), b.CorporatePONumber || null)
                 .input('bd', sql.DateTime, bookingDate)
                 .input('promise', sql.Date, promisedMonth)
+                .input('dms', sql.NVarChar(100), dmsBookingNumber)
                 .input('extreme', sql.Bit, extreme ? 1 : 0)
                 .input('ref', sql.NVarChar(100), extreme ? String(b.HistoricalVoucherReference || '').trim() || null : null)
                 .input('entryNotes', sql.NVarChar(2000), extreme ? String(b.HistoricalEntryNotes || '').trim() || null : null)
@@ -182,11 +189,11 @@ INSERT INTO dms_SalesBookings
                              StandardPrice, NegotiatedPrice, Status,
                              CreatedBy_SalesExecutiveID, CreatedByName, CorporatePONumber,
                              IsHistorical, IsExtremeHistorical, HistoricalVoucherReference, HistoricalEntryNotes, BookingDate, HistoricalEnteredAt,
-                             CreatedAt, ClosedAt, GatePassIssuedAt, DeliveredAt, CancelledAt, PromisedDeliveryMonth)
+                             CreatedAt, ClosedAt, GatePassIssuedAt, DeliveredAt, CancelledAt, PromisedDeliveryMonth, DMSBookingNumber)
                         OUTPUT INSERTED.BookingID INTO @triggerOutput
                         VALUES (@no, @pid, @customerName, @mid, @vid, @sp, @np, @st, @exe, @exeN, @po,
                                 1, @extreme, @ref, @entryNotes, @bd, GETDATE(),
-                                @bd, @closed, @gp, @gp, @canc, @promise);
+                                @bd, @closed, @gp, @gp, @canc, @promise, @dms);
 SELECT [BookingID] FROM @triggerOutput;`);
             const bookingId = r.recordset[0].BookingID;
             if (extreme && customerPaid > 0) {

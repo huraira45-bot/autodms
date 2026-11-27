@@ -56,6 +56,7 @@ export default function HistoricalBooking() {
 
     const [bookingDate, setBookingDate] = useState('');
     const [promisedMonth, setPromisedMonth] = useState('');
+    const [dmsBookingNumber, setDmsBookingNumber] = useState('');
     const [priceAtTime, setPriceAtTime] = useState('');
     const [negotiatedPrice, setNegotiatedPrice] = useState('');
     const [status, setStatus] = useState('Closed');
@@ -131,6 +132,7 @@ export default function HistoricalBooking() {
                 VehicleVariantID: Number(variantId),
                 BookingDate: bookingDate,
                 PromisedDeliveryMonth: promisedMonth || null,
+                DMSBookingNumber: extreme ? dmsBookingNumber.trim() || null : undefined,
                 NegotiatedPrice: agreed,
                 PriceAtTime: dayPrice || undefined,
                 Status: status,
@@ -264,6 +266,11 @@ export default function HistoricalBooking() {
                         <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: 2 }}>The day the deal actually happened.</div>
                         <label style={{ display: 'block', marginTop: 10, fontSize: '0.8rem', fontWeight: 600 }}>Promised delivery month (optional)</label>
                         <input type="month" value={promisedMonth} onChange={e => setPromisedMonth(e.target.value)} style={inputStyle} />
+                        {extreme && <>
+                            <label htmlFor="extreme-dms-number" style={{ display: 'block', marginTop: 10, fontSize: '0.8rem', fontWeight: 600 }}>DMS booking number (optional)</label>
+                            <input id="extreme-dms-number" value={dmsBookingNumber} maxLength={100} disabled={busy}
+                                   onChange={e => setDmsBookingNumber(e.target.value)} placeholder="e.g. 1005/70036910" style={inputStyle} />
+                        </>}
                     </div>
                     <div>
                         <label style={{ fontSize: '0.8rem', fontWeight: 600 }}>Price of the day</label>
