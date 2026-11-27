@@ -1,3 +1,4 @@
+const { settlementJoinSql } = require('./bookingBalanceSettlementService');
 const { historicalPayOrderSql, masterAccountSql } = require('./masterPaymentPositionService');
 
 // conditions contains only application-owned predicates with bound parameters.
@@ -13,7 +14,8 @@ function bookingPaymentReportQuery(conditions) {
             CAST(COALESCE(b.BookingDate,b.CreatedAt) AS DATE) AS BookingDate,b.PromisedDeliveryMonth,
             COALESCE(NULLIF(b.HistoricalCustomerName,''),p.PartyName) AS CustomerName,p.PhoneOne AS Phone,m.ModelName,v.VariantName,veh.ChasisNo,
             e.EmployeeName AS SalespersonName,b.NegotiatedPrice,b.AmountPaidToDate,
-            b.MasterAgreedAmount,b.MasterPriceBeforeDiscount,v.WholesalePrice,b.HistoricalMasterApprovedAmount
+            b.MasterAgreedAmount,b.MasterPriceBeforeDiscount,v.WholesalePrice,b.HistoricalMasterApprovedAmount,
+            settlement.CustomerSettledAmount,settlement.MasterSettledAmount,settlement.SettlementConfirmedAt,settlement.SettlementConfirmedBy
         INTO #BookingPaymentRows
         FROM dms_SalesBookings b
         LEFT JOIN gen_PartiesInfo p ON p.PartyID=b.PartyID
@@ -21,6 +23,7 @@ function bookingPaymentReportQuery(conditions) {
         LEFT JOIN dms_VehicleVariant v ON v.VariantID=b.VehicleVariantID
         LEFT JOIN dms_Vehicle veh ON veh.VehicleID=b.AllocatedVehicleID
         LEFT JOIN gen_EmployeeInfo e ON e.EmployeeID=b.CreatedBy_SalesExecutiveID
+        ${settlementJoinSql('b')}
         WHERE ${conditions.join(' AND ')};
         CREATE UNIQUE CLUSTERED INDEX IX_BookingPaymentRows ON #BookingPaymentRows(BookingID);
 

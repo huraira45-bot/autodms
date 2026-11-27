@@ -2,6 +2,7 @@ const { sql, getPool } = require('../config/db');
 const { resolveRole } = require('./systemAccountsController');
 const { bookingPaymentReportQuery } = require('../services/bookingPaymentReportQuery');
 const { masterAmountDue } = require('../services/salesMasterAmount');
+const { settledPaymentPosition } = require('../services/bookingBalanceSettlementService');
 const { effectiveMasterPaid } = require('../services/historicalMasterApprovalService');
 const { deliveryMonthKey, parseDeliveryMonth } = require('../services/bookingDeliveryMonthService');
 
@@ -71,8 +72,9 @@ exports.report = async (req, res) => {
         // Keep genuine reversals, direct pay orders and historical allocations.
         const result = await request.query(bookingPaymentReportQuery(conditions));
         const rows = result.recordset.map(row => {
-            const customer = position(row.NegotiatedPrice, row.AmountPaidToDate);
-            const master = position(masterAmountDue(row), effectiveMasterPaid(row, row.MasterLedgerRemitted));
+            const settlement = settledPaymentPosition(row,effectiveMasterPaid(row,row.MasterLedgerRemitted));
+            const customer = position(row.NegotiatedPrice, settlement.customerPaid);
+            const master = position(masterAmountDue(row), settlement.masterPaid);
             return {
                 BookingID: row.BookingID, BookingNo: row.BookingNo, DMSBookingNumber: row.DMSBookingNumber || '', BookingDate: row.BookingDate?.toISOString().slice(0, 10) || null,
                 PromisedDeliveryMonth: deliveryMonthKey(row.PromisedDeliveryMonth), Status: row.Status, IsHistorical: !!row.IsHistorical,
@@ -84,6 +86,11 @@ exports.report = async (req, res) => {
                 MasterDue: master.due, MasterPaid: master.paid, MasterRemaining: master.remaining,
                 MasterOverpaid: master.overpaid, MasterPaymentStatus: master.status,
                 MasterLedgerRemitted: cents(row.MasterLedgerRemitted) / 100,
+                CustomerRecordedPaid: cents(settlement.customerRecorded)/100,
+                CustomerSettlementApproved: cents(settlement.customerApproved)/100,
+                MasterSettlementApproved: cents(settlement.masterApproved)/100,
+                CustomerSettlementUsed: settlement.customerUsed, MasterSettlementUsed: settlement.masterUsed,
+                SettlementConfirmedAt: row.SettlementConfirmedAt || null, SettlementConfirmedBy: row.SettlementConfirmedBy || null,
                 HistoricalMasterApprovedAmount: row.IsHistorical ? cents(row.HistoricalMasterApprovedAmount) / 100 : 0,
                 MasterApprovalUsed: !!row.IsHistorical && cents(row.HistoricalMasterApprovedAmount) > cents(row.MasterLedgerRemitted),
             };
@@ -93,7 +100,7 @@ exports.report = async (req, res) => {
             totals[key] = rows.reduce((sum, row) => sum + cents(row[key]), 0) / 100;
         }
         res.json({ rows, totals, generatedAt: new Date().toISOString(),
-            basis: 'Current vehicle payments; premium and cancelled bookings excluded. Master includes posted remittances net of reversals, linked historical payments and historical approvals; delivery settlements excluded.' });
+            basis: 'Current vehicle payments; premium and cancelled bookings excluded. Master includes posted remittances net of reversals, linked historical payments and historical approvals and explicit owner-confirmed historical settlements; delivery settlements excluded. Recorded receipts and ledger remittances remain separate from settlement confirmations.' });
     } catch (error) {
         if (error.code === 'SYSTEM_ACCOUNT_NOT_CONFIGURED') return res.status(409).json({ error: error.message });
         console.error('bookingPaymentReport:', error);

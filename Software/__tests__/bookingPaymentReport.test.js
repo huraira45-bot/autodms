@@ -172,3 +172,22 @@ test('booking paid-to-Master total keeps the original remittance after delivery 
  expect(remitted).toContain("AND ISNULL(original.SourceDocType,'')<>'SALES_DELIVERY'");
  expect(masterNetSql('@id','@gl')).not.toContain("AND ISNULL(v.SourceDocType,'')<>'SALES_DELIVERY'");
 });
+
+
+test('owner-confirmed historical settlement clears customer and Master report balances without adding payments',async()=>{
+ const{rows}=await report([{...base,AmountPaidToDate:25,MasterLedgerRemitted:40,CustomerSettledAmount:100,MasterSettledAmount:100,SettlementConfirmedBy:'Admin'}]);
+ expect(rows[0]).toMatchObject({VehiclePaid:100,CustomerRecordedPaid:25,CustomerRemaining:0,CustomerPaymentStatus:'complete',MasterPaid:100,MasterLedgerRemitted:40,MasterRemaining:0,MasterPaymentStatus:'complete',CustomerSettlementUsed:true,MasterSettlementUsed:true});
+});
+test('confirmed totals do not double count actual receipts or Master remittances',async()=>{
+ const{rows}=await report([{...base,AmountPaidToDate:110,MasterLedgerRemitted:120,CustomerSettledAmount:100,MasterSettledAmount:100}]);
+ expect(rows[0]).toMatchObject({VehiclePaid:110,MasterPaid:120,CustomerSettlementUsed:false,MasterSettlementUsed:false,CustomerOverpaid:10,MasterOverpaid:20});
+});
+test('a later price increase remains payable above the confirmed settlement',async()=>{
+ const{rows}=await report([{...base,NegotiatedPrice:150,WholesalePrice:200,AmountPaidToDate:0,MasterLedgerRemitted:0,CustomerSettledAmount:100,MasterSettledAmount:100}]);
+ expect(rows[0]).toMatchObject({CustomerRemaining:50,MasterRemaining:100,CustomerPaymentStatus:'partial',MasterPaymentStatus:'partial'});
+});
+test('settled rows are excluded from both pending filters while unconfirmed rows remain',async()=>{
+ const confirmed={...base,AmountPaidToDate:0,MasterLedgerRemitted:0,CustomerSettledAmount:100,MasterSettledAmount:100};
+ const unsettled={...base,BookingID:2,AmountPaidToDate:0,MasterLedgerRemitted:0};
+ expect((await report([confirmed,unsettled],{customerPayment:'remaining',masterPayment:'remaining'})).rows.map(r=>r.BookingID)).toEqual([2]);
+});
