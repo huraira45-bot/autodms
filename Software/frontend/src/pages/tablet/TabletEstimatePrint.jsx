@@ -144,6 +144,7 @@ export default function TabletEstimatePrint() {
                     <div className="est-box">
                         <h4>Vehicle</h4>
                         <div className="est-kv">
+                            <span>Vehicle in time</span><span>{fmtDateTime(e.CreatedAt) || 'Not recorded'}</span>
                             <span>Registration</span><span>{e.VehicleRegNo || '—'}</span>
                             <span>Model</span><span>{e.VehicleModel || '—'}</span>
                             <span>Chassis</span><span>{e.ChasisNo || '—'}</span>
