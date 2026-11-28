@@ -51,7 +51,7 @@ describe('buildGRTNJournalLines — §14.8 worked example', () => {
         UnitLandedCost: 197.50,
     }];
 
-    const result = buildGRTNJournalLines({ grtn, lines, accounts: ACC });
+    const result = buildGRTNJournalLines({ grtn, lines, accounts: ACC, supplierGL: ACC.TRADE_CREDITORS });
 
     test('totals match §14.8 exactly', () => {
         expect(result.totals.supplierDebit).toBe(4680);     // §14.8 line 1
@@ -100,7 +100,7 @@ describe('buildGRTNJournalLines — variations', () => {
         const r = buildGRTNJournalLines({
             grtn: { PurchaseReturnID: 1, PartyID: 5 },
             lines: [{ Quantity: 10, ItemRate: 100, TaxRate: 17, TaxAmount: 170, UnitLandedCost: 100 }],
-            accounts: ACC,
+            accounts: ACC, supplierGL: ACC.TRADE_CREDITORS,
         });
         expect(r.totals.variance).toBe(0);
         expect(r.lines).toHaveLength(3); // no variance line
@@ -112,7 +112,7 @@ describe('buildGRTNJournalLines — variations', () => {
             grtn: { PurchaseReturnID: 1, PartyID: 5 },
             // 10 units, supplier credits 100 each, but we paid 110 each (landed)
             lines: [{ Quantity: 10, ItemRate: 100, TaxRate: 17, TaxAmount: 170, UnitLandedCost: 110 }],
-            accounts: ACC,
+            accounts: ACC, supplierGL: ACC.TRADE_CREDITORS,
         });
         // supplierDebit 1170, inventoryCredit 1100, inputGSTReverse 170, variance = 1170 - 1100 - 170 = -100
         expect(r.totals.variance).toBe(-100);
@@ -125,7 +125,7 @@ describe('buildGRTNJournalLines — variations', () => {
         const r = buildGRTNJournalLines({
             grtn: { PurchaseReturnID: 1, PartyID: 5 },
             lines: [{ Quantity: 10, ItemRate: 100, TaxRate: 0, TaxAmount: 0, UnitLandedCost: 100 }],
-            accounts: ACC,
+            accounts: ACC, supplierGL: ACC.TRADE_CREDITORS,
         });
         expect(r.totals.inputGSTReverse).toBe(0);
         const gstLines = r.lines.filter(l => l.GLCAID === ACC.INPUT_GST.GLCAID);
@@ -137,7 +137,7 @@ describe('buildGRTNJournalLines — variations', () => {
         expect(() => buildGRTNJournalLines({
             grtn: { PurchaseReturnID: 1, PartyID: null },
             lines: [{ Quantity: 1, ItemRate: 100, TaxRate: 17, TaxAmount: 17, UnitLandedCost: 100 }],
-            accounts: ACC,
+            accounts: ACC, supplierGL: ACC.TRADE_CREDITORS,
         })).toThrow(/PartyID is required/);
     });
 
@@ -145,8 +145,10 @@ describe('buildGRTNJournalLines — variations', () => {
         const r = buildGRTNJournalLines({
             grtn: { PurchaseReturnID: 1, PartyID: 5 },
             lines: [],
-            accounts: ACC,
+            accounts: ACC, supplierGL: ACC.TRADE_CREDITORS,
         });
         expect(r.lines).toHaveLength(0);
     });
 });
+
+test('a return refuses a supplier without its own account',()=>expect(()=>buildGRTNJournalLines({grtn:{PurchaseReturnID:1,PartyID:7},lines:[],accounts:ACC})).toThrow('Supplier has no GL account'));

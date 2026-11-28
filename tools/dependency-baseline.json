@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "reviewedOn": "2026-11-28",
+  "reviewBy": "2026-12-28",
+  "owner": "Repository maintainers",
+  "reason": "Existing moderate dependency chains require separately tested compatible upgrades. New advisories fail CI.",
+  "advisories": [
+    {
+      "project": ".",
+      "package": "minimatch",
+      "id": "1244623",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249"
+    },
+    {
+      "project": "Software",
+      "package": "@azure/identity",
+      "id": "1106621",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-m5vv-6r4h-3vj9"
+    },
+    {
+      "project": "Software",
+      "package": "glob",
+      "id": "1244013",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4"
+    },
+    {
+      "project": "Software",
+      "package": "minimatch",
+      "id": "1244623",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249"
+    },
+    {
+      "project": "Software",
+      "package": "qs",
+      "id": "1119502",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-q8mj-m7cp-5q26"
+    },
+    {
+      "project": "Software",
+      "package": "qs",
+      "id": "1158506",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-x5fp-wj9c-mxmx"
+    },
+    {
+      "project": "Software",
+      "package": "qs",
+      "id": "1158507",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-4mjr-xmp4-gh2g"
+    },
+    {
+      "project": "Software",
+      "package": "qs",
+      "id": "1243687",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-6pq8-jhm2-2vcw"
+    },
+    {
+      "project": "Software",
+      "package": "uuid",
+      "id": "1119441",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-w5hq-g745-h8pq"
+    }
+  ]
+}

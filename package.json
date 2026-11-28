@@ -1,0 +1,29 @@
+{
+  "name": "autodms-quality",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Repository quality checks for AutoDMS",
+  "engines": {
+    "node": ">=22.14.0 <23 || >=24.0.0"
+  },
+  "scripts": {
+    "lint": "node tools/lint.mjs",
+    "lint:baseline": "node tools/lint.mjs --update-baseline",
+    "format:check": "prettier --check README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md docs/QUALITY.md .github/*.yml .github/workflows/*.yml tools/*.{cjs,mjs} eslint.config.cjs .prettierrc.json Software/jest.config.cjs Software/middleware/observability.js Software/utils/httpError.js Software/utils/bootstrapLoginConfig.js Software/__tests__/observability.test.js Software/__tests__/bootstrapLoginConfig.test.js",
+    "format": "prettier --write README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md docs/QUALITY.md .github/*.yml .github/workflows/*.yml tools/*.{cjs,mjs} eslint.config.cjs .prettierrc.json Software/jest.config.cjs Software/middleware/observability.js Software/utils/httpError.js Software/utils/bootstrapLoginConfig.js Software/__tests__/observability.test.js Software/__tests__/bootstrapLoginConfig.test.js",
+    "check:migrations": "node tools/check-migrations.cjs",
+    "check:security": "node tools/check-security.cjs",
+    "test": "npm --prefix Software test -- --runInBand",
+    "test:ci": "npm --prefix Software run test:ci",
+    "build": "npm --prefix Software/frontend run build",
+    "check": "npm run check:security && npm run check:migrations && npm run test:quality && npm run lint && npm run format:check && npm run test:ci && npm run build",
+    "check:dependencies": "node tools/check-dependencies.cjs",
+    "test:quality": "node --test tools/quality-checks.test.cjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.2.1",
+    "globals": "17.5.0",
+    "prettier": "3.6.2"
+  }
+}

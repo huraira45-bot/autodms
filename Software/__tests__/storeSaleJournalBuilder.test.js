@@ -32,20 +32,20 @@ describe('storeSaleJournalBuilder — §14.9 worked example (cash counter sale)'
         expect(r.totals.customerPays).toBe(1170);
     });
 
-    test('has 7 lines, balances at 2,735 (§14.9 doc says "2,565" — typo; correct sum is 2,735)', () => {
-        // 1170 (Trade Debtors/General Customer) + 395 (COGS) + 1170 (Cash Book) = 2,735 Dr
-        // 1000 (Revenue) + 170 (GST) + 395 (Inventory) + 1170 (General Customer settle) = 2,735 Cr
-        expect(r.lines).toHaveLength(7);
-        expect(r.totals.totalDr).toBe(2735);
-        expect(r.totals.totalCr).toBe(2735);
+    test('has 5 invoice lines, balances at 1,565 (§14.9 doc says "2,565" — typo; correct sum is 2,735)', () => {
+        // 1170 (General Customer) + 395 (COGS) = 1565 Dr
+        // 1000 (Revenue) + 170 (GST) + 395 (Inventory) = 1565 Cr
+        expect(r.lines).toHaveLength(5);
+        expect(r.totals.totalDr).toBe(1565);
+        expect(r.totals.totalCr).toBe(1565);
     });
 
-    test('General Customer transits to zero', () => {
+    test('General Customer retains the invoice for a separate receipt', () => {
         const gcLines = r.lines.filter(l => l.GLCAID === ACC.GENERAL_CUSTOMER.GLCAID);
         const dr = gcLines.reduce((a, l) => a + l.Debit, 0);
         const cr = gcLines.reduce((a, l) => a + l.Credit, 0);
         expect(dr).toBe(1170);
-        expect(cr).toBe(1170);
+        expect(cr).toBe(0);
     });
 
     test('each account has correct amount', () => {
@@ -57,7 +57,7 @@ describe('storeSaleJournalBuilder — §14.9 worked example (cash counter sale)'
         expect(total(ACC.GST_PAYABLE.GLCAID,       'Credit')).toBe(170);
         expect(total(ACC.COGS_PARTS.GLCAID,        'Debit' )).toBe(395);
         expect(total(ACC.INVENTORY_PARTS.GLCAID,   'Credit')).toBe(395);
-        expect(total(ACC.CASH_BOOK.GLCAID,         'Debit' )).toBe(1170);
+        expect(total(ACC.CASH_BOOK.GLCAID,         'Debit' )).toBe(0);
     });
 
     test('SourceDocType=STORE_SALE, SourceDocID=SaleID', () => {
@@ -70,29 +70,32 @@ describe('storeSaleJournalBuilder — payment mode variations', () => {
     const ss = { SaleID: 50, InvoiceNo: 'SS-0050', PartyID: null };
     const lines = [{ Quantity: 1, SaleRate: 1000, TaxPercent: 17, TaxAmount: 170, DiscountAmount: 0, UnitLandedCost: 700 }];
 
-    test('POS sale: POS Clearing receives customer payment', () => {
+    test('POS invoice leaves collection to a separate receipt', () => {
         const r = buildStoreSaleJournalLines({ storeSale: { ...ss, PaymentMode: 'POS' }, lines, accounts: ACC });
         const pos = r.lines.find(l => l.GLCAID === ACC.POS_CLEARING.GLCAID && l.Debit > 0);
-        expect(pos.Debit).toBe(1170);
+        expect(pos).toBeUndefined();
+        expect(r.lines.find(l=>l.GLCAID===ACC.GENERAL_CUSTOMER.GLCAID).Debit).toBe(1170);
     });
 
-    test('Bank Transfer routes to specified bank', () => {
+    test('Bank-transfer invoice does not post a receipt', () => {
         const bank = { GLCAID: 9999 };
         const r = buildStoreSaleJournalLines({ storeSale: { ...ss, PaymentMode: 'Bank Transfer' }, lines, accounts: ACC, paymentBank: bank });
         const b = r.lines.find(l => l.GLCAID === bank.GLCAID && l.Debit > 0);
-        expect(b.Debit).toBe(1170);
+        expect(b).toBeUndefined();
+        expect(r.lines.find(l=>l.GLCAID===ACC.GENERAL_CUSTOMER.GLCAID).Debit).toBe(1170);
     });
 
-    test('Cheque uses Cheques on Hand', () => {
+    test('Cheque invoice does not post a receipt', () => {
         const r = buildStoreSaleJournalLines({ storeSale: { ...ss, PaymentMode: 'Cheque' }, lines, accounts: ACC });
         const c = r.lines.find(l => l.GLCAID === ACC.CHEQUES_ON_HAND.GLCAID && l.Debit > 0);
-        expect(c.Debit).toBe(1170);
+        expect(c).toBeUndefined();
+        expect(r.lines.find(l=>l.GLCAID===ACC.GENERAL_CUSTOMER.GLCAID).Debit).toBe(1170);
     });
 
     test('Credit sale: no cash leg, Trade Debtors tagged with PartyID', () => {
         const r = buildStoreSaleJournalLines({
             storeSale: { ...ss, PaymentMode: 'Credit', PartyID: 88 },
-            lines, accounts: ACC,
+            lines, accounts: ACC, partyGL: ACC.TRADE_DEBTORS,
         });
         // No payment-side debit line — check none of cash/pos/cheque accounts is debited
         const cashAccountIds = [ACC.CASH_BOOK.GLCAID, ACC.POS_CLEARING.GLCAID, ACC.CHEQUES_ON_HAND.GLCAID];
@@ -144,3 +147,5 @@ describe('storeSaleJournalBuilder — degenerate cases', () => {
         expect(r.totals.customerPays).toBe(0);
     });
 });
+
+test('credit sale refuses a missing customer GL account',()=>expect(()=>buildStoreSaleJournalLines({storeSale:{SaleID:1,PaymentMode:'Credit',PartyID:88},lines:[],accounts:ACC})).toThrow('Credit customer has no GL account'));

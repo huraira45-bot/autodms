@@ -1,20 +1,14 @@
 /**
- * One-shot: create a GLUser login for every employee whose DesignationID is in
- * the user-approved "y" list. All logins go into the admin group (GroupID=1)
- * as a temporary blanket-access policy ("for a mean time give them all access
- * to admin", per request 2026-06-29) until per-role permission mapping is done.
- *
- * Username pattern: user001, user002, ... (sequential, padded to 3 digits)
- * Password: user123 (bcrypt-hashed)
- * Each login is linked to its employee via LinkedEmployeeID.
- *
- * Idempotent — skips employees who already have a linked GLUser row.
- *
- *   node Software/scripts/create_logins_for_y_designations.js
+ * One-shot login provisioning for the previously selected designation IDs.
+ * Default is preview. Select AUTODMS_BOOTSTRAP_GROUP_ID explicitly.
+ * --commit also requires AUTODMS_BOOTSTRAP_PASSWORD from a private environment.
+ * Group 1 additionally requires --allow-admin. Passwords are never printed.
+ * Existing linked users are skipped; this does not rotate existing credentials.
  */
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const bcrypt = require('bcryptjs');
 const { sql, getPool } = require('../config/db');
+const { bootstrapLoginConfig } = require('../utils/bootstrapLoginConfig');
 
 // DesignationIDs marked "y" in the user's list (2026-06-29)
 const Y_DESIGNATION_IDS = [
@@ -22,12 +16,15 @@ const Y_DESIGNATION_IDS = [
     92, 94, 99, 109, 110, 111, 113, 114, 122, 124, 125, 126, 127, 128, 130,
 ];
 
-const PASSWORD       = 'user123';
-const ADMIN_GROUP_ID = 1;
+
 const USERNAME_PREFIX = 'user';
 
 async function main() {
+    const config = bootstrapLoginConfig(process.env, process.argv.slice(2));
     const pool = await getPool();
+    const group = await pool.request().input('id', sql.Int, config.groupId).query('SELECT GroupID FROM GLUserGroup WHERE GroupID=@id');
+    if (!group.recordset.length) throw new Error('Selected bootstrap role does not exist.');
+    console.log(config.commit ? 'Commit explicitly enabled.' : 'PREVIEW ONLY: no logins will be created.');
     const employees = await pool.request().query(`
         SELECT e.EmployeeID, e.EmployeeName, e.EmployeeNo, e.DesignationID,
                d.DesignationName, dept.DepartmentName
@@ -53,7 +50,7 @@ async function main() {
         return u;
     };
 
-    const hash = await bcrypt.hash(PASSWORD, 10);
+    const hash = config.commit ? await bcrypt.hash(config.password, 12) : null;
 
     let created = 0, skipped = 0, errors = 0;
     const created_rows = [];
@@ -71,10 +68,11 @@ async function main() {
             }
 
             const userName = nextUsername();
+            if (!config.commit) { console.log(`  preview ${userName}: employee ${emp.EmployeeID}, role ${config.groupId}`); continue; }
             const ins = await pool.request()
                 .input('UserName',        sql.NVarChar(100), userName)
                 .input('UserPassword',    sql.NVarChar(200), hash)
-                .input('GroupID',         sql.Int, ADMIN_GROUP_ID)
+                .input('GroupID',         sql.Int, config.groupId)
                 .input('Active',          sql.Bit, 1)
                 .input('CompanyID',       sql.Int, 1)
                 .input('LinkedEmployeeID',sql.Int, emp.EmployeeID)
@@ -103,10 +101,11 @@ async function main() {
         for (const r of created_rows) {
             console.log(`  ${r.UserName.padEnd(8)} →  ${r.Employee} | ${r.Designation} | ${r.Department}`);
         }
-        console.log(`\nAll passwords: ${PASSWORD}`);
+
     }
 
-    process.exit(0);
+    await sql.close();
+    process.exitCode = errors ? 1 : 0;
 }
 
 main().catch(err => { console.error(err); process.exit(1); });

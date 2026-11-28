@@ -1,0 +1,10 @@
+node_modules/
+Software/node_modules/
+Software/frontend/node_modules/
+Software/frontend/dist/
+Software/coverage/
+coverage/
+docs/audits/
+.codex_tmp*/
+*.sql
+*.xlsx

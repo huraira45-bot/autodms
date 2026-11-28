@@ -1,0 +1,51 @@
+name: Repository quality
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+      RAYON_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            Software/package-lock.json
+            Software/frontend/package-lock.json
+      - name: Install locked dependencies
+        shell: pwsh
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm --prefix Software ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm --prefix Software/frontend ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Source, migrations, lint, coverage and production build
+        run: npm run check
+      - name: Dependency advisory gate
+        run: npm run check:dependencies
+      - name: Preserve coverage evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: backend-coverage
+          path: Software/coverage/
+          if-no-files-found: warn
+          retention-days: 14

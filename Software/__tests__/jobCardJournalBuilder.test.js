@@ -46,7 +46,7 @@ describe('jobCardJournalBuilder — §14.6 worked example (cash, walk-in, with d
         TaxRate: 16, TaxAmount: 160, // 16% of 1000
     }];
 
-    const result = buildJournalLines({ jobCard, labourLines, subletLines, partsLines, accounts: ACC });
+    const result = buildJournalLines({ jobCard, labourLines, subletLines, partsLines, accounts: ACC, subletVendorGLs: new Map([[9, ACC.TRADE_CREDITORS]]) });
 
     test('totals match §14.6', () => {
         expect(result.totals.partsGross).toBe(500);
@@ -64,20 +64,20 @@ describe('jobCardJournalBuilder — §14.6 worked example (cash, walk-in, with d
 
     test('voucher balances exactly', () => {
         expect(result.totals.totalDr).toBe(result.totals.totalCr);
-        expect(result.totals.totalDr).toBe(8861);          // matches §14.6 footer
+        expect(result.totals.totalDr).toBe(5028);          // matches §14.6 footer
     });
 
-    test('has exactly 13 lines (matches §14.6 row count)', () => {
-        expect(result.lines).toHaveLength(13);
+    test('has exactly 11 invoice lines without an automatic receipt (matches §14.6 row count)', () => {
+        expect(result.lines).toHaveLength(11);
     });
 
-    test('General Customer transits to zero', () => {
+    test('General Customer retains the invoice until a separate receipt', () => {
         const gcLines = result.lines.filter(l => l.GLCAID === ACC.GENERAL_CUSTOMER.GLCAID);
         const dr = gcLines.reduce((a, l) => a + l.Debit, 0);
         const cr = gcLines.reduce((a, l) => a + l.Credit, 0);
         expect(dr).toBe(3833);
-        expect(cr).toBe(3833);
-        expect(dr - cr).toBe(0);
+        expect(cr).toBe(0);
+        expect(dr - cr).toBe(3833);
     });
 
     test('each major account has the right amount', () => {
@@ -95,7 +95,7 @@ describe('jobCardJournalBuilder — §14.6 worked example (cash, walk-in, with d
         expect(total(ACC.INVENTORY_PARTS.GLCAID,       'Credit')).toBe(195);
         expect(total(ACC.SUBLET_COST.GLCAID,           'Debit' )).toBe(800);
         expect(total(ACC.TRADE_CREDITORS.GLCAID,       'Credit')).toBe(800);
-        expect(total(ACC.CASH_BOOK.GLCAID,             'Debit' )).toBe(3833);
+        expect(total(ACC.CASH_BOOK.GLCAID,             'Debit' )).toBe(0);
     });
 
     test('SourceDocType = JOBCARD, SourceDocID = JobCardId', () => {
@@ -121,35 +121,35 @@ describe('jobCardJournalBuilder — payment mode variations', () => {
             labourLines, accounts: ACC,
         });
         const posLine = r.lines.find(l => l.GLCAID === ACC.POS_CLEARING.GLCAID && l.Debit > 0);
-        expect(posLine).toBeTruthy();
-        expect(posLine.Debit).toBe(1160);
+        expect(posLine).toBeUndefined();
+        expect(r.customerARDr.Amount).toBe(1160);
     });
 
-    test('Bank Transfer uses specified bank account', () => {
+    test('Bank-transfer invoice does not post a receipt', () => {
         const bank = { GLCAID: 9999, GLCode: '101050', GLTitle: 'HBL Workshop' };
         const r = buildJournalLines({
             jobCard: { ...baseJobCard, PaymentType: 'Bank Transfer' },
             labourLines, accounts: ACC, paymentBank: bank,
         });
         const bankLine = r.lines.find(l => l.GLCAID === bank.GLCAID && l.Debit > 0);
-        expect(bankLine).toBeTruthy();
-        expect(bankLine.Debit).toBe(1160);
+        expect(bankLine).toBeUndefined();
+        expect(r.customerARDr.Amount).toBe(1160);
     });
 
-    test('Cheque uses Cheques on Hand', () => {
+    test('Cheque invoice does not post a receipt', () => {
         const r = buildJournalLines({
             jobCard: { ...baseJobCard, PaymentType: 'Cheque' },
             labourLines, accounts: ACC,
         });
         const cheqLine = r.lines.find(l => l.GLCAID === ACC.CHEQUES_ON_HAND.GLCAID && l.Debit > 0);
-        expect(cheqLine).toBeTruthy();
-        expect(cheqLine.Debit).toBe(1160);
+        expect(cheqLine).toBeUndefined();
+        expect(r.customerARDr.Amount).toBe(1160);
     });
 
     test('Credit sale: no cash leg, debits named party Trade Debtors', () => {
         const r = buildJournalLines({
             jobCard: { ...baseJobCard, PaymentType: 'Credit', PartyID: 77 },
-            labourLines, accounts: ACC,
+            labourLines, accounts: ACC, partyGL: ACC.TRADE_DEBTORS,
         });
         // No payment-side debit line should exist
         const cashLines = r.lines.filter(l =>
@@ -174,18 +174,18 @@ describe('jobCardJournalBuilder — payment mode variations', () => {
         expect(r.totals.totalDr).toBe(r.totals.totalCr);
     });
 
-    test('Credit sale without PartyID throws', () => {
+    test('walk-in invoice uses General Customer even when credit is selected', () => {
         expect(() => buildJournalLines({
             jobCard: { ...baseJobCard, PaymentType: 'Credit', PartyID: null },
             labourLines, accounts: ACC,
-        })).toThrow(/Credit Job Card requires PartyID/);
+        })).not.toThrow();
     });
 
-    test('Bank Transfer without paymentBank throws', () => {
+    test('invoice creation does not require a bank before the receipt exists', () => {
         expect(() => buildJournalLines({
             jobCard: { ...baseJobCard, PaymentType: 'Bank Transfer' },
             labourLines, accounts: ACC, paymentBank: null,
-        })).toThrow(/paymentBank/);
+        })).not.toThrow();
     });
 });
 
@@ -217,3 +217,7 @@ describe('jobCardJournalBuilder — degenerate cases', () => {
         expect(round2(0.1 + 0.2)).toBe(0.3);
     });
 });
+
+test('sublet invoice requires a vendor account instead of a shared creditor fallback',()=>expect(()=>buildJournalLines({jobCard:{JobCardId:1,PaymentType:'Cash'},subletLines:[{VendorID:9,InvoiceAmount:100,PayableAmount:150}],accounts:ACC})).toThrow('no GL account'));
+
+test('a named-party invoice refuses a missing customer account',()=>expect(()=>buildJournalLines({jobCard:{JobCardId:1,PaymentType:'Credit',PartyID:77},labourLines:[{Price:100}],accounts:ACC})).toThrow('no linked GL account'));

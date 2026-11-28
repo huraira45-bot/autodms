@@ -8,6 +8,7 @@ const cors = require('cors');
 const { connectDB } = require('./config/db');
 const authMiddleware = require('./middleware/auth');
 const chatSocket = require('./services/chatSocket');
+const observability = require('./middleware/observability');
 
 // Fail fast if JWT secret isn't configured. Otherwise the auth layer silently
 // falls back to a known string and every token in the wild becomes forgeable.
@@ -20,6 +21,8 @@ const app = express();
 
 // Middleware
 app.use(cors());
+app.use(observability.requestContext);
+app.get('/api/health', observability.health);
 app.use(express.json()); // Parses incoming JSON requests
 app.use(express.urlencoded({ extended: false })); // Twilio webhook form posts
 // Service tablet walk-around videos and photos are customer vehicle evidence.
@@ -133,6 +136,7 @@ app.use('/api/paint',       require('./routes/paintReportsRoutes'));
 app.use('/api/paint',       require('./routes/paintLabRoutes'));
 app.use('/api/sales/store-sale', require('./routes/saleRoutes'));
 app.use('/api/sales/ssr', require('./routes/ssrRoutes'));
+app.get('/api/admin/health/metrics', observability.metrics);
 app.use('/api/accounts', require('./routes/accountRoutes'));
 app.use('/api/workshop', require('./routes/workshopRoutes'));
 app.use('/api/care-offs', require('./routes/careOffRoutes'));
@@ -172,6 +176,9 @@ app.get(/^(?!\/api\/|\/uploads\/).*/, (req, res, next) => {
         if (err) next(err);
     });
 });
+
+// Central handling for uncaught route/static errors; existing domain controllers migrate incrementally.
+app.use(observability.errorHandler);
 
 const PORT = process.env.PORT || 5000;
 // Use a raw http.Server so Socket.io can attach on the same port as Express

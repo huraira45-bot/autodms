@@ -4,6 +4,7 @@ const ACC = {
     CASH_BOOK:                 { GLCAID: 1001 },
     POS_CLEARING:              { GLCAID: 1002 },
     CHEQUES_ON_HAND:           { GLCAID: 1003 },
+    CHEQUES_ISSUED_UNCLEARED:  { GLCAID: 2003 },
     TRADE_DEBTORS:             { GLCAID: 1005 },
     TRADE_CREDITORS:           { GLCAID: 2001 },
     CUSTOMER_ADVANCE_RECEIVED: { GLCAID: 2004 },
@@ -21,7 +22,7 @@ describe('paymentJournalBuilder — RECEIVE PAYMENT', () => {
                 { Mode: 'Cheque', Amount: 6600, Reference: 'CHQ-1234' },
             ],
             allocations: [{ TargetVoucherID: 99, Amount: 11600 }],
-            accounts: ACC,
+            accounts: ACC, partyGL: ACC.TRADE_DEBTORS,
             refNo: 'CRV-0001',
         });
 
@@ -57,7 +58,7 @@ describe('paymentJournalBuilder — RECEIVE PAYMENT', () => {
             party: { PartyID: 77 },
             paymentLines: [{ Mode: 'Cash', Amount: 5000 }],
             allocations: [{ TargetVoucherID: 99, Amount: 5000 }],
-            accounts: ACC,
+            accounts: ACC, partyGL: ACC.TRADE_DEBTORS,
         });
         expect(r.totals.totalAmount).toBe(5000);
         expect(r.totals.advanceAmount).toBe(0);
@@ -71,7 +72,7 @@ describe('paymentJournalBuilder — RECEIVE PAYMENT', () => {
             party: { PartyID: 77 },
             paymentLines: [{ Mode: 'Cash', Amount: 12000 }],
             allocations: [{ TargetVoucherID: 99, Amount: 10000 }],
-            accounts: ACC,
+            accounts: ACC, partyGL: ACC.TRADE_DEBTORS,
         });
         expect(r.totals.advanceAmount).toBe(2000);
         const advLine = r.lines.find(l => l.GLCAID === ACC.CUSTOMER_ADVANCE_RECEIVED.GLCAID);
@@ -88,7 +89,7 @@ describe('paymentJournalBuilder — RECEIVE PAYMENT', () => {
             party: { PartyID: 77 },
             paymentLines: [{ Mode: 'Cash', Amount: 5000 }],
             allocations: [],
-            accounts: ACC,
+            accounts: ACC, partyGL: ACC.TRADE_DEBTORS,
         });
         expect(r.totals.advanceAmount).toBe(5000);
         const advLine = r.lines.find(l => l.GLCAID === ACC.CUSTOMER_ADVANCE_RECEIVED.GLCAID);
@@ -105,7 +106,7 @@ describe('paymentJournalBuilder — RECEIVE PAYMENT', () => {
             walkInJobCardID: 46,
             paymentLines: [{ Mode: 'Cash', Amount: 5000 }],
             allocations: [],
-            accounts: ACC,
+            accounts: ACC, partyGL: ACC.TRADE_DEBTORS,
         });
         expect(r.totals.advanceAmount).toBe(5000);
         const advLine = r.lines.find(l => l.GLCAID === ACC.CUSTOMER_ADVANCE_RECEIVED.GLCAID);
@@ -123,7 +124,7 @@ describe('paymentJournalBuilder — RECEIVE PAYMENT', () => {
                 { TargetVoucherID: 99, Amount: 8000 },
                 { TargetVoucherID: 101, Amount: 7000 },
             ],
-            accounts: ACC,
+            accounts: ACC, partyGL: ACC.TRADE_DEBTORS,
         });
         const debtorLines = r.lines.filter(l => l.GLCAID === ACC.TRADE_DEBTORS.GLCAID);
         expect(debtorLines).toHaveLength(2);
@@ -138,7 +139,7 @@ describe('paymentJournalBuilder — RECEIVE PAYMENT', () => {
             party: { PartyID: 77 },
             paymentLines: [{ Mode: 'Bank Transfer', Amount: 10000, BankGLCAID: 9999 }],
             allocations: [{ TargetVoucherID: 99, Amount: 10000 }],
-            accounts: ACC,
+            accounts: ACC, partyGL: ACC.TRADE_DEBTORS,
         });
         const bankLine = r.lines.find(l => l.GLCAID === 9999);
         expect(bankLine.Debit).toBe(10000);
@@ -150,7 +151,7 @@ describe('paymentJournalBuilder — RECEIVE PAYMENT', () => {
             party: { PartyID: 77 },
             paymentLines: [{ Mode: 'Cash', Amount: 5000 }],
             allocations: [{ TargetVoucherID: 99, Amount: 8000 }],
-            accounts: ACC,
+            accounts: ACC, partyGL: ACC.TRADE_DEBTORS,
         })).toThrow(/Allocated amount.*exceeds payment total/);
     });
 
@@ -161,8 +162,8 @@ describe('paymentJournalBuilder — RECEIVE PAYMENT', () => {
             walkInJobCardID: null,
             paymentLines: [{ Mode: 'Cash', Amount: 5000 }],
             allocations: [],
-            accounts: ACC,
-        })).toThrow(/PartyID or walkInJobCardID/);
+            accounts: ACC, partyGL: ACC.TRADE_DEBTORS,
+        })).toThrow(/PartyID.*walkInJobCardID/);
     });
 });
 
@@ -177,7 +178,7 @@ describe('paymentJournalBuilder — MAKE PAYMENT', () => {
                 { Mode: 'Cheque', Amount: 30000, Reference: 'CHQ-9001' },
             ],
             allocations: [{ TargetVoucherID: 150, Amount: 50000 }],
-            accounts: ACC,
+            accounts: ACC, partyGL: ACC.TRADE_CREDITORS,
             refNo: 'CPV-0001',
         });
 
@@ -195,7 +196,7 @@ describe('paymentJournalBuilder — MAKE PAYMENT', () => {
         // Cr Cash 20,000, Cr Cheques on Hand 30,000
         const cash = r.lines.find(l => l.GLCAID === ACC.CASH_BOOK.GLCAID);
         expect(cash.Credit).toBe(20000);
-        const cheque = r.lines.find(l => l.GLCAID === ACC.CHEQUES_ON_HAND.GLCAID);
+        const cheque = r.lines.find(l => l.GLCAID === ACC.CHEQUES_ISSUED_UNCLEARED.GLCAID);
         expect(cheque.Credit).toBe(30000);
     });
 
@@ -205,7 +206,7 @@ describe('paymentJournalBuilder — MAKE PAYMENT', () => {
             party: { PartyID: 7 },
             paymentLines: [{ Mode: 'Cash', Amount: 10000 }],
             allocations: [],
-            accounts: ACC,
+            accounts: ACC, partyGL: ACC.TRADE_CREDITORS,
         });
         expect(r.totals.advanceAmount).toBe(10000);
         const advLine = r.lines.find(l => l.GLCAID === ACC.SUPPLIER_ADVANCE_PAID.GLCAID);
@@ -220,7 +221,7 @@ describe('paymentJournalBuilder — MAKE PAYMENT', () => {
             party: null,
             paymentLines: [{ Mode: 'Cash', Amount: 1000 }],
             allocations: [],
-            accounts: ACC,
+            accounts: ACC, partyGL: ACC.TRADE_CREDITORS,
         })).toThrow(/supplier PartyID/);
     });
 });
@@ -232,7 +233,7 @@ describe('paymentJournalBuilder — validations', () => {
             party: { PartyID: 1 },
             paymentLines: [{ Mode: 'Cash', Amount: 100 }],
             allocations: [],
-            accounts: ACC,
+            accounts: ACC, partyGL: ACC.TRADE_DEBTORS,
         })).toThrow(/direction must be/);
     });
 
@@ -242,7 +243,7 @@ describe('paymentJournalBuilder — validations', () => {
             party: { PartyID: 1 },
             paymentLines: [{ Mode: 'Cash', Amount: 0 }],
             allocations: [],
-            accounts: ACC,
+            accounts: ACC, partyGL: ACC.TRADE_DEBTORS,
         })).toThrow(/Payment total must be positive/);
     });
 
@@ -252,7 +253,10 @@ describe('paymentJournalBuilder — validations', () => {
             party: { PartyID: 1 },
             paymentLines: [{ Mode: 'Cash', Amount: 100 }],
             allocations: [{ Amount: 100 }],
-            accounts: ACC,
+            accounts: ACC, partyGL: ACC.TRADE_DEBTORS,
         })).toThrow(/TargetVoucherID/);
     });
 });
+
+test('an allocated customer receipt requires the party account explicitly',()=>expect(()=>buildPaymentJournalLines({direction:'receive',party:{PartyID:77},paymentLines:[{Mode:'Cash',Amount:100}],allocations:[{TargetVoucherID:99,Amount:100}],accounts:ACC})).toThrow('subsidiary account'));
+test('an allocated supplier payment requires the supplier account explicitly',()=>expect(()=>buildPaymentJournalLines({direction:'make',party:{PartyID:7},paymentLines:[{Mode:'Cash',Amount:100}],allocations:[{TargetVoucherID:99,Amount:100}],accounts:ACC})).toThrow('Supplier has no GL account'));
