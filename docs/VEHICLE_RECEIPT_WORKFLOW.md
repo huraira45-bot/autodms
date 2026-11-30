@@ -13,3 +13,5 @@ Migration 177_vehicle_receipt_workflow.sql adds nullable ReceiptStage/InTransitA
 Apply migration 177 before starting the updated server, rebuild the frontend and restart PM2. Do not bulk-update existing inventory stages. Regression tests cover skipped stages, actual dates, ownership, locks, transaction rollback, open-allocation arrival and gate-pass delivery.
 
 SQL validation passed on the isolated local development SQL Server with rollback: open allocation transit/arrival dates, booked allocation requirement, arrival-before-gate-pass guard, delivery lock, unchanged original vehicle rows and finance-voucher count. Production was not used for test fixtures.
+
+Vehicle Inventory shows the recorded In Transit (InTransitAt), At Dealer (ReceivedAt), and Delivered (SoldDeliveredAt) dates in the table, printout and Excel export. Missing dates stay blank in exports and appear as a dash on screen; creation dates are never substituted. Clear In stock only to include delivered vehicles.

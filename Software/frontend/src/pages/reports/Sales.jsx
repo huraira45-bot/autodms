@@ -5,6 +5,8 @@ import VehicleStockStatusFilter, { stockStatusLabel } from './VehicleStockStatus
 import VehicleStockTypeFilter, { stockTypeLabel } from './VehicleStockTypeFilter';
 import ReportShell, { TH, TD, fmt, fmtInt, todayISO, PeriodControls } from './ReportShell';
 
+const inventoryCsv = value => /^[=+\-@\t\r]/.test(String(value || '')) ? `'${value}` : value ?? '';
+
 const firstOfMonthISO = () => {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10);
@@ -108,6 +110,12 @@ export function VehicleInventory() {
             subtitle="In stock means not delivered, including booked and allocated vehicles. Returned vehicles are excluded."
             icon={Truck}
             endpoint="sales/vehicle-inventory"
+            superWide
+            excelExport={data => ({
+                filename: 'vehicle-inventory.csv',
+                headers: ['Chassis', 'Brand', 'Model', 'Variant', 'Color', 'Year', 'Location', 'Status', 'Stock type', 'In Transit Date', 'At Dealer Date', 'Delivered Date', 'Standard Price', 'Days in Stock'],
+                rows: data.rows.map(r => [r.ChasisNo, r.Brand, r.Model, r.Variant, r.Color, r.Year, r.Location, r.StockPosition || r.Status, stockTypeLabel(r.AllocationType), r.InTransitAt || '', r.ReceivedAt || '', r.DeliveredAt || '', r.StandardPrice, r.DaysInStock ?? ''].map(inventoryCsv)),
+            })}
             defaultParams={{ inStockOnly: '1' }}
             printFilterSummary={params => [stockStatusLabel(params.stockStatus), params.allocationType && stockTypeLabel(params.allocationType), params.inStockOnly === '1' && 'In stock only (not delivered)'].filter(Boolean).join(' | ')}
             controls={({ params, updateParam }) => <><VehicleStockStatusFilter params={params} updateParam={updateParam} /><VehicleStockTypeFilter params={params} updateParam={updateParam} /><label>
@@ -116,6 +124,7 @@ export function VehicleInventory() {
         >
             {(data) => (
                 <>
+                    <p className="hint">Dates show recorded movements; a dash means the date was not recorded. Clear In stock only to include delivered vehicles.</p>
                     <SummaryBar items={[
                         { label: 'Total vehicles', value: fmtInt(data.totals.total) },
                         { label: 'In stock',       value: fmtInt(data.totals.inStock) },
@@ -132,12 +141,13 @@ export function VehicleInventory() {
                                     <TH>Chassis</TH><TH>Brand</TH><TH>Model</TH><TH>Variant</TH>
                                     <TH>Color</TH><TH>Year</TH>
                                     <TH>Location</TH><TH>Status</TH><TH>Stock type</TH>
+                                    <TH>In Transit Date</TH><TH>At Dealer Date</TH><TH>Delivered Date</TH>
                                     <TH align="right">Std Price</TH>
                                     <TH align="right">Days in Stock</TH>
                                 </tr>
                             </thead>
                             <tbody>
-                                {data.rows.length === 0 && <Empty cols={11}>No vehicles match these filters.</Empty>}
+                                {data.rows.length === 0 && <Empty cols={14}>No vehicles match these filters.</Empty>}
                                 {data.rows.map(r => (
                                     <tr key={r.ChasisNo} style={trBody}>
                                         <TD mono>{r.ChasisNo}</TD>
@@ -148,6 +158,7 @@ export function VehicleInventory() {
                                         <TD>{r.Year}</TD>
                                         <TD>{r.Location}</TD>
                                         <TD><StatusPill v={r.StockPosition || r.Status} />{r.Status === 'Allocated' && <div><small>Allocated — included in stock</small></div>}</TD><TD>{stockTypeLabel(r.AllocationType)}</TD>
+                                        <TD>{r.InTransitAt || '—'}</TD><TD>{r.ReceivedAt || '—'}</TD><TD>{r.DeliveredAt || '—'}</TD>
                                         <TD align="right" mono>{fmt(r.StandardPrice)}</TD>
                                         <TD align="right" mono color={r.DaysInStock > 60 ? '#b91c1c' : '#475569'}>
                                             {r.DaysInStock ?? '—'}

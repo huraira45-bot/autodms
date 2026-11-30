@@ -102,7 +102,7 @@ exports.vehicleInventory = async (req, res) => {
         const r = await pool.request().query(`
             SELECT v.VehicleID, v.ChasisNo, v.EngineNo, v.Color, v.ManufactureYear,
                    v.Status, CASE WHEN ${vehicleDeliveryLockedSql('v')} THEN 'Delivered' ELSE v.Status END AS ReportStatus,
-                   v.Location, v.AllocationType, v.ReceivedAt,
+                   v.Location, v.AllocationType, v.InTransitAt, v.ReceivedAt, v.SoldDeliveredAt,
                    ${allocatedStockPositionSql('v')} AS RecordedStockPosition,
                    m.ModelCode, m.ModelName, m.BrandName,
                    vr.VariantName, vr.VariantCode,
@@ -126,7 +126,9 @@ exports.vehicleInventory = async (req, res) => {
             Location:        x.Location || '',
             AllocationType:  x.AllocationType || '',
             StandardPrice:   +Number(x.StandardPrice || 0).toFixed(2),
+            InTransitAt:     x.InTransitAt?.toISOString().slice(0,10) || null,
             ReceivedAt:      x.ReceivedAt?.toISOString().slice(0,10) || null,
+            DeliveredAt:     x.SoldDeliveredAt?.toISOString().slice(0,10) || null,
             DaysInStock:     x.ReceivedAt ? Math.floor((Date.now() - new Date(x.ReceivedAt).getTime()) / 86400000) : null,
         }));
 

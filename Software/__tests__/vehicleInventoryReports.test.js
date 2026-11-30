@@ -127,3 +127,13 @@ test('operational At Dealer filter uses retained location and rejects delivery l
     await catalog.listVehicles({query:{status:'AtDealer'}},res);expect(res.code).toBe(200);
     const statement=query.mock.calls[0][0];expect(statement).toContain("CASE WHEN v.Status='Allocated'");expect(statement).toContain("locationHistory.ToStatus IN ('AtDealer','InTransit','AtMaster')");expect(statement).toContain("ELSE v.Status END)='AtDealer' AND NOT");
 });
+
+test('inventory preserves actual dispatch, arrival and delivery dates and does not invent legacy dates', async () => {
+    database([[{ChasisNo:'DATED',Status:'Delivered',
+        InTransitAt:new Date('2026-11-28T23:30:00Z'),ReceivedAt:new Date('2026-11-29T08:00:00Z'),SoldDeliveredAt:new Date('2026-12-01T10:00:00Z')},
+        {ChasisNo:'LEGACY',Status:'Delivered',CreatedAt:new Date('2026-01-01T00:00:00Z')}]]);
+    const all=response();await legacyReports.vehicleInventory({query:{}},all);
+    expect(all.code).toBe(200);
+    expect(all.data.rows[0]).toMatchObject({InTransitAt:'2026-11-28',ReceivedAt:'2026-11-29',DeliveredAt:'2026-12-01'});
+    expect(all.data.rows[1]).toMatchObject({InTransitAt:null,ReceivedAt:null,DeliveredAt:null});
+});
