@@ -12,7 +12,7 @@ function parseAllocationType(value) {
 // Allocation is an assignment, not a physical location. Retain the last recorded
 // physical position for allocated units; legacy units without history stay at dealer.
 function allocatedStockPositionSql(alias = 'v') {
-    return `CASE WHEN ${alias}.Status='Allocated' THEN COALESCE((
+    return `CASE WHEN ${alias}.Status='Allocated' THEN COALESCE(${alias}.ReceiptStage,(
         SELECT TOP(1) locationHistory.ToStatus FROM dms_VehicleInventoryLedger locationHistory
         WHERE locationHistory.VehicleID=${alias}.VehicleID AND locationHistory.ToStatus IN ('AtDealer','InTransit','AtMaster')
         ORDER BY locationHistory.MovementID DESC),'AtDealer') ELSE ${alias}.Status END`;

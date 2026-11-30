@@ -1,3 +1,4 @@
+const { allocatedStockPositionSql } = require('./vehicleStockStatusFilter');
 const { sql } = require('../config/db');
 
 const DELIVERY_LOCK_MESSAGE = 'This vehicle has been delivered. Editing, deletion and reallocation are locked.';
@@ -35,12 +36,14 @@ const fail = (message, statusCode = 423) => { throw Object.assign(new Error(mess
 
 async function markVehicleDelivered(tx, { vehicleId, bookingId, user }) {
     const row = (await new sql.Request(tx).input('vid', sql.Int, vehicleId)
-        .query('SELECT VehicleID,Status,CurrentBookingID,SoldDeliveredAt FROM dms_Vehicle WITH (UPDLOCK,HOLDLOCK) WHERE VehicleID=@vid')).recordset[0];
+        .query(`SELECT v.VehicleID,v.Status,v.CurrentBookingID,v.SoldDeliveredAt,${allocatedStockPositionSql('v')} AS RecordedStockPosition FROM dms_Vehicle v WITH (UPDLOCK,HOLDLOCK) WHERE VehicleID=@vid`)).recordset[0];
     if (!row) fail('Allocated vehicle not found.', 409);
     if (row.CurrentBookingID && row.CurrentBookingID !== bookingId) fail('The vehicle now belongs to another booking.', 409);
     if (row.Status === 'Delivered' && row.CurrentBookingID === bookingId) return;
     if (['Delivered','Sold'].includes(row.Status) || row.SoldDeliveredAt) fail(DELIVERY_LOCK_MESSAGE);
     if (row.Status === 'Returned') fail('A returned vehicle cannot be delivered.', 409);
+    if (row.CurrentBookingID !== bookingId) fail('The chassis must be allocated to this booking before delivery.',409);
+    if ((row.RecordedStockPosition || row.Status) !== 'AtDealer') fail('Record the actual At Dealer arrival before issuing the gate pass.',409);
     await new sql.Request(tx).input('vid', sql.Int, vehicleId).input('bid', sql.Int, bookingId)
         .input('by', sql.Int, user?.employeeId || null).input('name', sql.NVarChar(100), user?.userName || 'system')
         .query(`IF NOT EXISTS (SELECT 1 FROM dms_GatePasses WHERE DocType='BOOKING' AND DocID=@bid)

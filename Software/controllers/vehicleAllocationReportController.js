@@ -2,7 +2,7 @@ const { sql, getPool } = require('../config/db');
 const { vehicleDeliveryLockedSql } = require('../services/vehicleDeliveryLockService');
 const { parseStockStatus, parseAllocationType, allocatedStockPositionSql } = require('../services/vehicleStockStatusFilter');
 const query = `WITH inventory AS (
-    SELECT v.VehicleID,v.ChasisNo,v.EngineNo,v.Color,v.Location,v.AllocationType,
+    SELECT v.VehicleID,v.ChasisNo,v.EngineNo,v.Color,v.Location,v.AllocationType,v.CurrentBookingID,
         ${allocatedStockPositionSql('v')} AS RecordedStockPosition,
         CASE WHEN ${vehicleDeliveryLockedSql('v')} THEN 'Delivered' ELSE v.Status END AS VehicleStatus,
         m.ModelName,vr.VariantName,vr.VariantCode,b.BookingID,b.BookingNo,b.DMSBookingNumber,
@@ -31,7 +31,7 @@ const query = `WITH inventory AS (
 )
 SELECT * FROM (SELECT inventory.*,CASE WHEN VehicleStatus IN ('Delivered','Sold','Returned') THEN VehicleStatus ELSE RecordedStockPosition END AS StockPosition FROM inventory) locatedStock
 WHERE (@stockOnly=0 OR VehicleStatus NOT IN ('Delivered','Sold','Returned'))
-  AND (@stockStatus IS NULL OR (@stockStatus='Allocated' AND VehicleStatus='Allocated') OR (@stockStatus<>'Allocated' AND StockPosition=@stockStatus))
+  AND (@stockStatus IS NULL OR (@stockStatus='Allocated' AND CurrentBookingID IS NOT NULL AND VehicleStatus NOT IN ('Delivered','Sold','Returned')) OR (@stockStatus<>'Allocated' AND StockPosition=@stockStatus))
   AND (@allocationType IS NULL OR AllocationType=@allocationType)
   AND (@assignment IS NULL OR AllocationState=@assignment)
 ORDER BY ModelName,VariantName,ChasisNo,VehicleID;`;

@@ -118,7 +118,7 @@ test('location summary counts allocated units within their location and retains 
     const{query}=database([[{TotalVehicles:3,InStock:3,AtDealer:2,InTransit:1,AtMaster:0,Allocated:2,Delivered:0,Returned:0,OpenAllocation:0}]]);
     const res=response();await reports.summary({query:{}},res);const statement=query.mock.calls[0][0];
     expect(statement).toContain("SUM(CASE WHEN s.StockPosition='AtDealer'");
-    expect(statement).toContain("SUM(CASE WHEN s.Status='Allocated'");
+    expect(statement).toContain("SUM(CASE WHEN s.CurrentBookingID IS NOT NULL");
     expect(res.data.totals).toMatchObject({TotalVehicles:3,InStock:3,AtDealer:2,InTransit:1,Allocated:2});
 });
 

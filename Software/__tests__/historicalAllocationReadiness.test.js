@@ -43,7 +43,7 @@ it('allocates the eligible historical pending booking and audits its actual prev
     expect(mockTransactions[0].commit).toHaveBeenCalledTimes(1);
     expect(writes().map(r => r.query)).toEqual([
         expect.stringContaining('UPDATE dms_SalesBookings'),
-        expect.stringContaining('UPDATE dms_Vehicle'),
+        expect.stringContaining('UPDATE v'),
         expect.stringContaining('INSERT INTO dms_BookingStateTransitions'),
     ]);
     expect(writes()[2].values).toMatchObject({ from: 'PendingBookingPayment', to: 'Allocated' });

@@ -5,6 +5,7 @@ jest.mock('../config/db',()=>{
         input(key,type,value){this.values[key]=value;return this;}
         async query(q){
             mockQueries.push({q,values:{...this.values}});
+            if(q.includes('SELECT v.*') && q.includes('FROM dms_Vehicle v WITH'))return {recordset:mockRows};
             if(q.includes('UPDATE v SET') && q.includes('FROM @updated'))return {recordset:mockRows.map(row=>({VehicleID:row.VehicleID}))};
             if(q.includes('INSERT INTO dms_GatePasses')){mockEvents.push('pass');return {recordset:[{GatePassID:501}]};}
             if(q.includes('seq_GatePassNo'))return {recordset:[{n:99}]};
@@ -12,7 +13,8 @@ jest.mock('../config/db',()=>{
             if(/FROM\s+dms_SalesBookings/.test(q) && q.includes('UPDLOCK'))return {recordset:[{...mockBooking,AllocatedVehicleID:mockChangedVehicle||mockBooking.AllocatedVehicleID}]};
             if(/FROM\s+dms_SalesBookings/.test(q) && !q.includes('deliveredBooking'))return {recordset:[mockBooking]};
             if(q.includes('SELECT v.VehicleID') && q.includes('deliveredBooking'))return {recordset:mockRows};
-            if(q.includes('FROM dms_Vehicle WITH'))return {recordset:mockVehicle?[mockVehicle]:[]};
+            if(q.includes('SELECT v.*') && q.includes('IsDeliveryLocked'))return {recordset:mockRows};
+            if(/FROM dms_Vehicle(?: v)? WITH/.test(q))return {recordset:mockVehicle?[mockVehicle]:[]};
             if(q.includes('SELECT ChasisNo, EngineNo'))return {recordset:[{ChasisNo:'TEST-CHASSIS'}]};
             if(q.includes('IsDeliveryLocked'))return {recordset:mockRows};
             return {recordset:[],rowsAffected:[1]};
@@ -40,7 +42,7 @@ let errorLog;
 beforeEach(()=>{
     jest.clearAllMocks();mockEvents.length=0;mockQueries.length=0;mockMapped=true;mockChangedVehicle=null;
     mockBooking={BookingID:8,Status:'Allocated',AllocatedVehicleID:90,NegotiatedPrice:1000,AmountPaidToDate:1000,MasterAgreedAmount:1000,WholesalePrice:1000};
-    mockVehicle={VehicleID:90,Status:'Allocated',CurrentBookingID:8,SoldDeliveredAt:null};mockRows=[];
+    mockVehicle={VehicleID:90,Status:'Allocated',CurrentBookingID:8,RecordedStockPosition:'AtDealer',SoldDeliveredAt:null};mockRows=[];
     locks.markVehicleDelivered.mockImplementation(async()=>{mockEvents.push('delivered');});
     errorLog=jest.spyOn(console,'error').mockImplementation(()=>{});
 });
@@ -79,10 +81,10 @@ test('an unlinked Delivered label can be edited without changing its status',asy
     expect(res.code).toBe(200);expect(mockQueries.some(({q})=>q.includes('UPDATE v SET'))).toBe(true);
 });
 
-test('restoring an unlinked vehicle to stock clears its stale delivery timestamp',async()=>{
+test('a stale delivered label cannot bypass the receipt workflow',async()=>{
     mockRows=[{VehicleID:90,Status:'Delivered',CurrentBookingID:null,IsDeliveryLocked:0,SoldDeliveredAt:new Date()}];
     const res=response();await catalog.updateVehicle({...req(),body:{Status:'AtDealer'}},res);
-    expect(res.code).toBe(200);expect(mockQueries.some(({q})=>q.includes('SoldDeliveredAt=NULL'))).toBe(true);
+    expect(res.code).toBe(409);expect(mockQueries.some(({q})=>q.includes('UPDATE v SET'))).toBe(false);
 });
 
 test('an unlinked Delivered label does not block deleting an unused vehicle',async()=>{
@@ -115,4 +117,16 @@ test('a returned vehicle cannot be removed from stock again by delivery',async()
     mockVehicle.Status='Returned';
     await expect(actualLocks.markVehicleDelivered({}, {vehicleId:90,bookingId:8,user:req().user})).rejects.toMatchObject({statusCode:409});
     expect(mockQueries).toHaveLength(1);
+});
+
+
+test('gate-pass delivery refuses a chassis still in transit',async()=>{
+ mockVehicle.Status='InTransit';mockVehicle.RecordedStockPosition='InTransit';
+ await expect(actualLocks.markVehicleDelivered({}, {vehicleId:90,bookingId:8,user:req().user})).rejects.toMatchObject({statusCode:409});
+ expect(mockQueries).toHaveLength(1);
+});
+test('gate-pass delivery refuses a chassis without matching ownership',async()=>{
+ mockVehicle.CurrentBookingID=null;
+ await expect(actualLocks.markVehicleDelivered({}, {vehicleId:90,bookingId:8,user:req().user})).rejects.toMatchObject({statusCode:409});
+ expect(mockQueries).toHaveLength(1);
 });

@@ -15,6 +15,7 @@
  * Every state change writes a row to dms_BookingStateTransitions.
  */
 const { sql, getPool } = require('../config/db');
+const { allocatedStockPositionSql } = require('../services/vehicleStockStatusFilter');
 const incentive = require('./salesIncentiveController');
 const { logAudit } = require('../services/salesAuditService');
 const { masterNetSql } = require('../services/masterPaymentPositionService');
@@ -618,7 +619,7 @@ exports.adminExecuteCancellation = async (req, res) => {
             if (allocatedVehicleId) {
                 await new sql.Request(tx).input('vid', sql.Int, allocatedVehicleId)
                     .input('actor',sql.NVarChar(100),req.user?.userName || 'system').input('emp',sql.Int,req.user?.employeeId || null)
-                    .query(`UPDATE dms_Vehicle SET CurrentBookingID=NULL, Status='AtDealer', UpdatedAt=GETDATE(),UpdatedByName=@actor,UpdatedByEmployeeID=@emp WHERE VehicleID=@vid`);
+                    .query(`UPDATE dms_Vehicle SET CurrentBookingID=NULL, Status=${allocatedStockPositionSql('dms_Vehicle')}, UpdatedAt=GETDATE(),UpdatedByName=@actor,UpdatedByEmployeeID=@emp WHERE VehicleID=@vid`);
             }
 
             // Clawback any staff incentive accrual

@@ -8,7 +8,7 @@ jest.mock('../config/db',()=>{
   return {recordset:[{...mockBooking,...(this.owner instanceof Transaction&&mockRevoke?{HistoricalMasterApprovedAmount:null}:{}),
    ...(this.owner instanceof Transaction&&mockPriceChange?{NegotiatedPrice:900}:{})}]};
  // Delivery now verifies and locks the allocated vehicle; model that existing row.
- if(q.includes('SELECT VehicleID,Status,CurrentBookingID,SoldDeliveredAt'))return {recordset:[{VehicleID:24,Status:'Allocated',CurrentBookingID:232,SoldDeliveredAt:null}]};
+ if(q.includes('SELECT v.VehicleID,v.Status,v.CurrentBookingID,v.SoldDeliveredAt'))return {recordset:[{VehicleID:24,Status:'Allocated',CurrentBookingID:232,RecordedStockPosition:'AtDealer',SoldDeliveredAt:null}]};
  if(q.includes('seq_GatePassNo'))return {recordset:[{n:9}]};
  if(q.includes('SELECT ChasisNo'))return {recordset:[{ChasisNo:'CHASSIS',EngineNo:'ENGINE'}]};
  if(q.includes('SELECT TOP 1 p.PartyName'))return {recordset:[{PartyName:'Customer'}]};

@@ -16,6 +16,8 @@ import {
     inputStyle, Field, Err, Actions, Shell, FlashMsg, Pill, Th, Td,
 } from './VehicleModelsAdmin';
 
+import { fmtDT } from '../../utils/datetime';
+
 const API = '/api';
 
 const STATUS_STYLES = {
@@ -67,7 +69,7 @@ export default function VehicleInventoryAdmin() {
         } catch (e) { flash('err', e.response?.data?.error || e.message); }
         setLoading(false);
     }, [statusFilter, allocFilter, variantFilter, search]);
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer = window.setTimeout(load, 0); return () => window.clearTimeout(timer); }, [load]);
 
     const remove = async (v) => {
         const ok = await confirmAction({
@@ -186,6 +188,13 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
     const [allocType, setAllocType] = useState(item?.AllocationType || 'Booked');
     const [status, setStatus] = useState(item?.Status || 'AtMaster');
     const [location, setLocation] = useState(item?.Location || '');
+    const [actualMovementAt, setActualMovementAt] = useState('');
+    const [earlierTransitAt, setEarlierTransitAt] = useState('');
+    const physicalStage = item?.RecordedStockPosition || item?.ReceiptStage || item?.Status || 'AtMaster';
+    const nextStage = physicalStage === 'AtMaster' ? 'InTransit' : physicalStage === 'InTransit' ? 'AtDealer' : null;
+    const movement = !isNew && status !== item.Status && status !== physicalStage;
+    const needsEarlierTransit = movement && status === 'AtDealer' && !item.InTransitAt;
+    const needsBooking = !isNew && allocType === 'Booked' && !item.CurrentBookingID;
     const [busy, setBusy] = useState(false);
     const [err, setErr] = useState(null);
 
@@ -202,6 +211,8 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
                 await axios.put(`${API}/sales/vehicles/${item.VehicleID}`, {
                     Color: color || null, ManufactureYear: Number(year) || null,
                     Status: status, Location: location || null,
+                    ...(movement ? { ActualMovementAt: actualMovementAt } : {}),
+                    ...(needsEarlierTransit ? { InTransitAt: earlierTransitAt } : {}),
                 });
             }
             onSaved();
@@ -209,14 +220,16 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
         setBusy(false);
     };
 
-    const ready = variantId && chasis && engine;
+    const ready = variantId && chasis && engine && (!movement || (actualMovementAt && (!needsEarlierTransit || earlierTransitAt) && !needsBooking));
 
     return (
         <Shell title={isNew ? 'Receive Chassis' : `Edit Vehicle #${item.VehicleID}`} onClose={onClose} width={560}>
             {err && <Err>{err}</Err>}
-            {item && !item.IsDeliveryLocked && ['Delivered','Sold'].includes(item.Status) && <p style={{ fontSize: 13 }}>
-                This record has no linked delivery booking. Select AtDealer only if the vehicle is currently in your stock.
-            </p>}
+            <p style={{ fontSize: 13, color: '#475569' }}>
+                Register At Master, then record In Transit and At Dealer in order.
+                {allocType === 'Booked' ? ' Allocate this chassis from the relevant booking before recording transit.' : ' Open allocations can enter transit without a customer booking.'}
+                {' '}Enter the actual Pakistan date and time for each movement.
+            </p>
             <Field label="Variant *">
                 <select value={variantId} onChange={e => setVariantId(e.target.value)} disabled={!isNew} style={inputStyle}>
                     <option value="">— Pick variant —</option>
@@ -240,11 +253,22 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
                 </Field>
                 <Field label="Status *" flex>
                     <select value={status} onChange={e => setStatus(e.target.value)} style={inputStyle}>
-                        {!isNew && ['Delivered','Sold'].includes(item.Status) && <option value={item.Status}>{item.Status} (current)</option>}
-                        {STATUSES.filter(s => s !== 'Delivered').map(s => <option key={s} value={s}>{s}</option>)}
+                        <option value={isNew ? 'AtMaster' : item.Status}>{isNew ? 'At Master' : physicalStage === 'Allocated' ? 'Allocated' : physicalStage}</option>
+                        {!isNew && nextStage && <option value={nextStage} disabled={needsBooking}>{nextStage === 'InTransit' ? 'In Transit' : 'At Dealer'}{needsBooking ? ' - allocate booking first' : ''}</option>}
                     </select>
                 </Field>
             </div>
+            {item && <div style={{ fontSize: 13, color: '#475569' }}>
+                <div>In Transit: {fmtDT(item.InTransitAt) || 'Not recorded'}</div>
+                <div>At Dealer: {fmtDT(item.ReceivedAt) || 'Not recorded'}</div>
+            </div>}
+            {movement && <Field label={status === 'InTransit' ? 'Actual in-transit date and time *' : 'Actual at-dealer arrival date and time *'}>
+                <input type="datetime-local" required value={actualMovementAt} onChange={e => setActualMovementAt(e.target.value)} style={inputStyle} />
+            </Field>}
+            {needsEarlierTransit && <Field label="Actual earlier in-transit date and time *">
+                <input type="datetime-local" required value={earlierTransitAt} onChange={e => setEarlierTransitAt(e.target.value)} style={inputStyle} />
+                <small>This existing transit record has no saved dispatch date. Enter the actual earlier date.</small>
+            </Field>}
             <Field label="Location"><input value={location} onChange={e => setLocation(e.target.value)} placeholder="Showroom, yard, etc." style={inputStyle} /></Field>
             <Actions onCancel={onClose} onConfirm={save} confirmLabel={isNew ? 'Receive' : 'Save'} busy={busy} disabled={!ready} />
         </Shell>

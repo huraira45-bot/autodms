@@ -1058,10 +1058,10 @@ function AllocateModal({ booking, onClose, onSaved }) {
             try {
                 const [ready, veh] = await Promise.all([
                     axios.get(`${API}/sales/bookings/${booking.BookingID}/allocation-readiness`),
-                    axios.get(`${API}/sales/vehicles`, { params: { variantId: booking.VehicleVariantID, status: 'AtDealer' } }),
+                    axios.get(`${API}/sales/vehicles`, { params: { variantId: booking.VehicleVariantID } }),
                 ]);
                 setReadiness(ready.data);
-                setVehicles(veh.data.filter(v => !v.CurrentBookingID));
+                setVehicles(veh.data.filter(v => !v.CurrentBookingID && !v.IsDeliveryLocked && ['AtMaster','InTransit','AtDealer'].includes(v.Status)));
             } catch (e) { setErr(e.response?.data?.error || e.message); }
             setLoading(false);
         })();
@@ -1124,7 +1124,7 @@ function AllocateModal({ booking, onClose, onSaved }) {
                                     title="Pick Chassis / Vehicle"
                                     options={vehicles.map(v => ({
                                         id: v.VehicleID,
-                                        label: `${v.Color || 'no color'} · ${v.AllocationType} · ${v.Location || ''}`.trim(),
+                                        label: `${v.Color || 'no color'} · ${v.AllocationType} · ${v.RecordedStockPosition || v.Status} · ${v.Location || ''}`.trim(),
                                         sub: v.ChasisNo,
                                     }))}
                                 />

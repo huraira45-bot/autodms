@@ -11,6 +11,7 @@
  *      (the booking flow is usable from day one; GL impact lights up the moment admin maps the roles)
  */
 const { sql, getPool } = require('../config/db');
+const { allocatedStockPositionSql } = require('../services/vehicleStockStatusFilter');
 const docs = require('./salesDocumentController');
 const { voidMasterPayment, LOCKED_BOOKINGS } = require('../services/masterPaymentVoidService');
 const { loadMasterPosition } = require('../services/masterPaymentPositionService');
@@ -292,20 +293,24 @@ exports.allocateVehicle = async (req, res) => {
                 .input('vid', sql.Int, vehicleId)
                 .input('by', sql.Int, req.user?.employeeId || null)
                 .input('byN', sql.NVarChar(100), req.user?.userName || null)
+                .input('expectedState',sql.NVarChar(30),booking.Status)
                 .query(`UPDATE dms_SalesBookings
                         SET AllocatedVehicleID=@vid, Status='Allocated',
                             UpdatedAt=GETDATE(), UpdatedByEmployeeID=@by, UpdatedByName=@byN
-                        WHERE BookingID=@bid`);
+                        WHERE BookingID=@bid AND AllocatedVehicleID IS NULL AND Status=@expectedState;
+                        IF @@ROWCOUNT<>1 THROW 51064,'Booking allocation changed. Refresh and retry.',1;`);
 
             await new sql.Request(tx)
                 .input('vid', sql.Int, vehicleId)
                 .input('bid', sql.Int, bookingId)
                 .input('by', sql.Int, req.user?.employeeId || null)
                 .input('byN', sql.NVarChar(100), req.user?.userName || null)
-                .query(`UPDATE dms_Vehicle
+                .query(`UPDATE v
                         SET CurrentBookingID=@bid, Status='Allocated',
                             UpdatedAt=GETDATE(), UpdatedByEmployeeID=@by, UpdatedByName=@byN
-                        WHERE VehicleID=@vid`);
+                        FROM dms_Vehicle v WHERE VehicleID=@vid AND (CurrentBookingID IS NULL OR CurrentBookingID=@bid)
+                          AND Status IN ('AtMaster','InTransit','AtDealer') AND NOT ${vehicleDeliveryLockedSql('v')};
+                        IF @@ROWCOUNT<>1 THROW 51064,'Chassis allocation changed. Refresh and retry.',1;`);
 
             await logTransition(tx, bookingId, booking.Status, 'Allocated', req.user,
                 `Vehicle ${vehicle.ChasisNo} allocated by ${req.user?.userName || 'manager'}${req.body?.Notes ? ` — ${req.body.Notes}` : ''}.`);
@@ -315,7 +320,7 @@ exports.allocateVehicle = async (req, res) => {
         } catch (err) { try { await tx.rollback(); } catch {} throw err; }
     } catch (err) {
         console.error('allocateVehicle:', err);
-        res.status(500).json({ error: err.message });
+        res.status(err.number === 51064 || err.number === 1205 ? 409 : 500).json({ error: err.message });
     }
 };
 
@@ -343,7 +348,7 @@ exports.unallocateVehicle = async (req, res) => {
                 .query(`UPDATE dms_SalesBookings SET AllocatedVehicleID=NULL, Status='PendingPayment', UpdatedAt=GETDATE() WHERE BookingID=@bid`);
             await new sql.Request(tx).input('vid', sql.Int, vehicleId)
                 .input('actor',sql.NVarChar(100),req.user?.userName || 'system').input('emp',sql.Int,req.user?.employeeId || null)
-                .query(`UPDATE dms_Vehicle SET CurrentBookingID=NULL, Status='AtDealer', UpdatedAt=GETDATE(),UpdatedByName=@actor,UpdatedByEmployeeID=@emp WHERE VehicleID=@vid`);
+                .query(`UPDATE dms_Vehicle SET CurrentBookingID=NULL, Status=${allocatedStockPositionSql('dms_Vehicle')}, UpdatedAt=GETDATE(),UpdatedByName=@actor,UpdatedByEmployeeID=@emp WHERE VehicleID=@vid`);
             await logTransition(tx, bookingId, 'Allocated', 'PendingPayment', req.user, `Unallocated: ${reason}`);
             await tx.commit();
             res.json({ message: 'Unallocated' });
@@ -1103,7 +1108,7 @@ exports.swapAllocatedVehicle = async (req, res) => {
             // The old vehicle goes back on the yard.
             await new sql.Request(tx).input('v', sql.Int, booking.AllocatedVehicleID)
                 .input('actor',sql.NVarChar(100),req.user?.userName || 'system').input('emp',sql.Int,req.user?.employeeId || null).query(`
-                UPDATE dms_Vehicle SET CurrentBookingID = NULL, Status = 'AtDealer', UpdatedAt = GETDATE(),UpdatedByName=@actor,UpdatedByEmployeeID=@emp
+                UPDATE dms_Vehicle SET CurrentBookingID = NULL, Status = ${allocatedStockPositionSql('dms_Vehicle')}, UpdatedAt = GETDATE(),UpdatedByName=@actor,UpdatedByEmployeeID=@emp
                 WHERE  VehicleID = @v`);
 
             await new sql.Request(tx)
