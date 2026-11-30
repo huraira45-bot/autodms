@@ -17,6 +17,7 @@
 const { sql, getPool } = require('../config/db');
 const { vehicleDeliveryLockedSql, DELIVERY_LOCK_MESSAGE } = require('../services/vehicleDeliveryLockService');
 
+const { createTransitVehicle } = require('../services/createTransitVehicleService');
 const { updateVehicleReceipt } = require('../services/vehicleReceiptWorkflowService');
 const { allocatedStockPositionSql } = require('../services/vehicleStockStatusFilter');
 
@@ -319,37 +320,10 @@ exports.createVehicle = async (req, res) => {
         if (!b.EngineNo?.trim())     errors.push('EngineNo is required');
         if (b.AllocationType && !VALID_ALLOCATION_TYPES.has(b.AllocationType)) errors.push('Invalid AllocationType');
         if (b.Status && !VALID_VEHICLE_STATUS.has(b.Status)) errors.push('Invalid Status');
-        if (b.Status && b.Status !== 'AtMaster') errors.push('Register the chassis At Master, then allocate booked vehicles before recording In Transit and At Dealer.');
+        if (b.Status && b.Status !== 'InTransit') errors.push('New chassis start In Transit; record arrival later.');
         if (errors.length) return res.status(400).json({ error: errors.join('; ') });
 
-        const pool = await getPool();
-        const r = await pool.request()
-            .input('vid', sql.Int, parseInt(b.VariantID))
-            .input('cn', sql.NVarChar(50), b.ChasisNo.trim())
-            .input('en', sql.NVarChar(50), b.EngineNo.trim())
-            .input('col', sql.NVarChar(50), b.Color || null)
-            .input('yr', sql.Int, b.ManufactureYear || null)
-            .input('at', sql.NVarChar(20), b.AllocationType || 'Booked')
-            .input('st', sql.NVarChar(20), 'AtMaster')
-            .input('loc', sql.NVarChar(100), b.Location || null)
-            .input('by', sql.Int, req.user?.employeeId || null)
-            .input('byN', sql.NVarChar(100), req.user?.userName || null)
-            .query(`SET XACT_ABORT ON; BEGIN TRY BEGIN TRANSACTION;
-                    DECLARE @created TABLE(VehicleID INT);
-                    INSERT INTO dms_Vehicle (VariantID, ChasisNo, EngineNo, Color, ManufactureYear,
-                                              AllocationType, Status, Location, CreatedByEmployeeID, CreatedByName,ReceiptStage)
-                    OUTPUT INSERTED.VehicleID INTO @created
-                    VALUES (@vid, @cn, @en, @col, @yr, @at, @st, @loc, @by, @byN,
-                            'AtMaster');
-                    IF @at='OpenAllocation'
-                        INSERT INTO dms_OpenAllocationLedger(VehicleID,AllocatedToUsAt,CreatedByEmployeeID,CreatedByName)
-                        SELECT VehicleID,GETDATE(),@by,@byN FROM @created;
-                    COMMIT TRANSACTION; SELECT VehicleID FROM @created;
-                    END TRY BEGIN CATCH IF @@TRANCOUNT>0 ROLLBACK TRANSACTION; THROW; END CATCH;`);
-
-        const vehicleId = r.recordset[0].VehicleID;
-
-        res.status(201).json({ message: 'Vehicle created', VehicleID: vehicleId });
+        res.status(201).json(await createTransitVehicle(b, req.user));
     } catch (err) {
         if (err.number === 2627 || err.number === 2601) {
             const which = /Chasis/i.test(err.message) ? 'ChasisNo' : 'EngineNo';
@@ -357,7 +331,7 @@ exports.createVehicle = async (req, res) => {
         }
         if (err.number === 547) return res.status(400).json({ error: 'VariantID does not exist.' });
         console.error('createVehicle:', err);
-        res.status(500).json({ error: err.message });
+        res.status(err.statusCode || (err.number === 51064 || err.number === 1205 ? 409 : 500)).json({ error: err.message });
     }
 };
 
@@ -401,4 +375,18 @@ exports.deleteVehicle = async (req, res) => {
                     END CATCH;`);
         res.json({ message: 'Deleted' });
     } catch (err) { res.status(err.number === 51061 ? 423 : [51064,51065].includes(err.number) ? 409 : 500).json({ error: err.message }); }
+};
+
+exports.receiptBookingOptions = async (req,res) => {
+ try {
+  const variant=Number(req.query.variantId),search=String(req.query.search||'').trim();
+  if(!Number.isSafeInteger(variant)||variant<=0||search.length<2||search.length>150)return res.status(400).json({error:'Select a variant and enter at least two search characters.'});
+  const pool=await getPool();const result=await pool.request().input('variant',sql.Int,variant).input('q',sql.NVarChar(302),'%'+search.replace(/[[%_]/g,'[$&]')+'%').query(`
+   SELECT TOP(100) b.BookingID,b.BookingNo,b.DMSBookingNumber,COALESCE(NULLIF(b.HistoricalCustomerName,''),p.PartyName) CustomerName,b.Status
+   FROM dms_SalesBookings b LEFT JOIN gen_PartiesInfo p ON p.PartyID=b.PartyID
+   WHERE b.VehicleVariantID=@variant AND b.AllocatedVehicleID IS NULL AND ISNULL(b.IsExtremeHistorical,0)=0
+    AND (b.Status IN('BookingConfirmed','PendingPayment','MasterInvoicePending') OR (b.IsHistorical=1 AND b.Status='PendingBookingPayment'))
+    AND (b.BookingNo LIKE @q OR b.DMSBookingNumber LIKE @q OR p.PartyName LIKE @q OR b.HistoricalCustomerName LIKE @q)
+   ORDER BY b.BookingNo DESC`);res.json(result.recordset);
+ }catch(error){res.status(500).json({error:error.message});}
 };

@@ -1,10 +1,10 @@
 # Chassis receipt workflow
 
-New chassis are registered At Master. For Booked stock, allocate the chassis from the booking before recording In Transit. Open Allocation stock can progress without a customer booking. Both types must pass through In Transit before At Dealer.
+New chassis start In Transit. For Booked stock, search by booking number, DMS number or customer in Receive Chassis and select the relevant booking. Creation, allocation and the actual transit date are saved in one transaction. Open Allocation stock can be created without a booking. Neither type can be created directly At Dealer. Existing At Master records can still move forward using the legacy transition.
 
 In Vehicle Inventory, edit the chassis, select its next stage, and enter the actual Pakistan date and time. Dates are required, future times are rejected and arrival cannot predate dispatch. A legacy In Transit chassis without a saved dispatch date requires its actual earlier dispatch date when recording arrival. Existing dates and statuses are not rewritten by migration.
 
-The booking assignment remains linked while the physical stage changes. Releasing or swapping a booking preserves the old chassis's physical location. Allocation screens include At Master vehicles. Assignment reports count linked vehicles independently of their physical stage.
+The booking assignment remains linked while the physical stage changes. Releasing or swapping a booking preserves the old chassis's physical location. The separate booking allocation screen still supports legacy At Master vehicles. Assignment reports count linked vehicles independently of their physical stage.
 
 A booking gate pass requires the allocated vehicle to have reached At Dealer. The gate-pass transaction marks that exact chassis Delivered, sets its delivery timestamp and locks editing, deletion and reallocation, even while its delivery voucher awaits finalization. Existing authorized delivery-correction/reopen workflows remain separate.
 

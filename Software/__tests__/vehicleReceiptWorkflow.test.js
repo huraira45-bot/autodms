@@ -186,7 +186,7 @@ test('open arrival updates the memo arrival using the entered time', async () =>
       .values.date.toISOString(),
   ).toBe('2026-11-29T12:00:00.000Z');
 });
-test.each(['InTransit', 'AtDealer', 'Allocated', 'Delivered', 'Returned'])(
+test.each(['AtMaster', 'AtDealer', 'Allocated', 'Delivered', 'Returned'])(
   'creation refuses %s before any database write',
   async (Status) => {
     const res = {

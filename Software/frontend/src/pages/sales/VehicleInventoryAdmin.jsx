@@ -16,6 +16,7 @@ import {
     inputStyle, Field, Err, Actions, Shell, FlashMsg, Pill, Th, Td,
 } from './VehicleModelsAdmin';
 
+import SearchableSelect from '../../components/SearchableSelect';
 import { fmtDT } from '../../utils/datetime';
 
 const API = '/api';
@@ -186,9 +187,13 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
     const [color, setColor] = useState(item?.Color || '');
     const [year, setYear] = useState(item?.ManufactureYear || new Date().getFullYear());
     const [allocType, setAllocType] = useState(item?.AllocationType || 'Booked');
-    const [status, setStatus] = useState(item?.Status || 'AtMaster');
+    const [status, setStatus] = useState(item?.Status || 'InTransit');
     const [location, setLocation] = useState(item?.Location || '');
     const [actualMovementAt, setActualMovementAt] = useState('');
+    const [bookingSearch, setBookingSearch] = useState('');
+    const [bookingId, setBookingId] = useState('');
+    const [bookingOptions, setBookingOptions] = useState([]);
+    const [searchingBookings, setSearchingBookings] = useState(false);
     const [earlierTransitAt, setEarlierTransitAt] = useState('');
     const physicalStage = item?.RecordedStockPosition || item?.ReceiptStage || item?.Status || 'AtMaster';
     const nextStage = physicalStage === 'AtMaster' ? 'InTransit' : physicalStage === 'InTransit' ? 'AtDealer' : null;
@@ -205,7 +210,8 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
                 await axios.post(`${API}/sales/vehicles`, {
                     VariantID: Number(variantId), ChasisNo: chasis, EngineNo: engine,
                     Color: color || undefined, ManufactureYear: Number(year) || undefined,
-                    AllocationType: allocType, Status: status, Location: location || undefined,
+                    AllocationType: allocType, Status: 'InTransit', Location: location || undefined,
+                    ActualMovementAt: actualMovementAt, BookingID: allocType === 'Booked' ? Number(bookingId) : undefined,
                 });
             } else {
                 await axios.put(`${API}/sales/vehicles/${item.VehicleID}`, {
@@ -220,18 +226,28 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
         setBusy(false);
     };
 
-    const ready = variantId && chasis && engine && (!movement || (actualMovementAt && (!needsEarlierTransit || earlierTransitAt) && !needsBooking));
+    const findBookings = async () => {
+        setSearchingBookings(true); setErr(null); setBookingId('');
+        try {
+            const response = await axios.get(`${API}/sales/vehicles/booking-options`, { params: { variantId, search: bookingSearch } });
+            setBookingOptions(response.data);
+            if (!response.data.length) setErr('No unallocated bookings found for this variant and search.');
+        } catch (error) { setErr(error.response?.data?.error || error.message); }
+        setSearchingBookings(false);
+    };
+
+    const ready = variantId && chasis && engine && (!isNew || (actualMovementAt && (allocType === 'OpenAllocation' || bookingId))) && (!movement || (actualMovementAt && (!needsEarlierTransit || earlierTransitAt) && !needsBooking));
 
     return (
         <Shell title={isNew ? 'Receive Chassis' : `Edit Vehicle #${item.VehicleID}`} onClose={onClose} width={560}>
             {err && <Err>{err}</Err>}
             <p style={{ fontSize: 13, color: '#475569' }}>
-                Register At Master, then record In Transit and At Dealer in order.
-                {allocType === 'Booked' ? ' Allocate this chassis from the relevant booking before recording transit.' : ' Open allocations can enter transit without a customer booking.'}
+                New chassis start In Transit. Record At Dealer arrival afterwards.
+                {allocType === 'Booked' ? ' Search and select the relevant booking here to allocate this chassis when saving.' : ' Open allocations can enter transit without a customer booking.'}
                 {' '}Enter the actual Pakistan date and time for each movement.
             </p>
             <Field label="Variant *">
-                <select value={variantId} onChange={e => setVariantId(e.target.value)} disabled={!isNew} style={inputStyle}>
+                <select value={variantId} onChange={e => { setVariantId(e.target.value); setBookingId(''); setBookingOptions([]); }} disabled={!isNew} style={inputStyle}>
                     <option value="">— Pick variant —</option>
                     {variants.map(v => <option key={v.VariantID} value={v.VariantID}>{v.VariantCode} — {v.VariantName}</option>)}
                 </select>
@@ -246,23 +262,36 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
                 <Field label="Allocation Type *" flex>
-                    <select value={allocType} onChange={e => setAllocType(e.target.value)} disabled={!isNew} style={inputStyle}>
+                    <select value={allocType} onChange={e => { setAllocType(e.target.value); setBookingId(''); setBookingOptions([]); }} disabled={!isNew} style={inputStyle}>
                         <option value="Booked">Booked (ours — paid to Master)</option>
                         <option value="OpenAllocation">Open Allocation (Master's — memo-only)</option>
                     </select>
                 </Field>
                 <Field label="Status *" flex>
                     <select value={status} onChange={e => setStatus(e.target.value)} style={inputStyle}>
-                        <option value={isNew ? 'AtMaster' : item.Status}>{isNew ? 'At Master' : physicalStage === 'Allocated' ? 'Allocated' : physicalStage}</option>
+                        <option value={isNew ? 'InTransit' : item.Status}>{isNew ? 'In Transit' : physicalStage === 'Allocated' ? 'Allocated' : physicalStage}</option>
                         {!isNew && nextStage && <option value={nextStage} disabled={needsBooking}>{nextStage === 'InTransit' ? 'In Transit' : 'At Dealer'}{needsBooking ? ' - allocate booking first' : ''}</option>}
                     </select>
                 </Field>
             </div>
+            {isNew && allocType === 'Booked' && <>
+                <Field label="Find booking by booking number, DMS number or customer *">
+                    <div style={{ display: 'flex', gap: 8 }}>
+                        <input value={bookingSearch} onChange={e => { setBookingSearch(e.target.value); setBookingId(''); }} placeholder="Booking / DMS number / customer name" style={inputStyle} />
+                        <button type="button" className="btn-sm" onClick={findBookings} disabled={!variantId || bookingSearch.trim().length < 2 || searchingBookings}>{searchingBookings ? 'Searching...' : 'Find'}</button>
+                    </div>
+                </Field>
+                <Field label="Allocate to booking *">
+                    <SearchableSelect value={bookingId} onChange={setBookingId} title="Select relevant booking" placeholder="Find and select a booking"
+                        options={bookingOptions.map(b => ({ id: b.BookingID, sub: b.BookingNo, label: `${b.DMSBookingNumber || 'No DMS number'} / ${b.CustomerName || ''}` }))} />
+                    <small>Payment and required document checks still apply.</small>
+                </Field>
+            </>}
             {item && <div style={{ fontSize: 13, color: '#475569' }}>
                 <div>In Transit: {fmtDT(item.InTransitAt) || 'Not recorded'}</div>
                 <div>At Dealer: {fmtDT(item.ReceivedAt) || 'Not recorded'}</div>
             </div>}
-            {movement && <Field label={status === 'InTransit' ? 'Actual in-transit date and time *' : 'Actual at-dealer arrival date and time *'}>
+            {(movement || isNew) && <Field label={status === 'InTransit' ? 'Actual in-transit date and time *' : 'Actual at-dealer arrival date and time *'}>
                 <input type="datetime-local" required value={actualMovementAt} onChange={e => setActualMovementAt(e.target.value)} style={inputStyle} />
             </Field>}
             {needsEarlierTransit && <Field label="Actual earlier in-transit date and time *">
