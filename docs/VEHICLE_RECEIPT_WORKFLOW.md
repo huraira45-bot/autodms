@@ -19,3 +19,5 @@ Vehicle Inventory shows the recorded In Transit (InTransitAt), At Dealer (Receiv
 An owner-authorized workbook import may defer missing allocation documents using a trusted internal service option; HTTP request fields cannot enable it. The allocation audit names the missing documents and reason. Gate-pass readiness and issuance require active CNIC documents and, for Booked stock, PBO documents. Issuance rechecks under transaction locks before any delivery voucher or gate pass is created.
 
 Vehicle Inventory Days in Stock counts calendar days from InTransitAt to today in Pakistan time, starting at zero on the dispatch date. ReceivedAt does not reset the age. Missing transit dates produce a dash on screen and blank export values.
+
+Average Aging is the arithmetic mean of Days in Stock for all vehicles matching the report filters, not just the current display page. Zero-day vehicles count; vehicles missing transit dates are excluded. With no known ages, the summary displays a dash.

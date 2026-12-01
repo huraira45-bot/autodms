@@ -152,3 +152,18 @@ test('Days in Stock starts at dispatch rather than arrival, using Pakistan calen
         expect(nextDay.data.rows.map(r=>r.DaysInStock)).toEqual([18,null,1]);
     } finally { now.mockRestore(); }
 });
+
+
+test('Average Aging follows filters, includes zero-day stock and excludes unknown ages', async () => {
+    const now=jest.spyOn(Date,'now').mockReturnValue(Date.parse('2026-12-01T18:00:00Z'));
+    try {
+        database([[{ChasisNo:'TEN-DAYS',Status:'AtDealer',AllocationType:'Booked',InTransitAt:new Date('2026-11-21T00:00:00Z')},
+            {ChasisNo:'TODAY',Status:'InTransit',AllocationType:'Booked',InTransitAt:new Date('2026-12-01T00:00:00Z')},
+            {ChasisNo:'UNKNOWN',Status:'AtDealer',AllocationType:'OpenAllocation'},
+            {ChasisNo:'DELIVERED',Status:'Delivered',AllocationType:'Booked',InTransitAt:new Date('2026-08-23T00:00:00Z')}]]);
+        for (const [query, average] of [[{inStockOnly:'1'},5],[{},36.67],[{stockStatus:'AtDealer'},10],[{stockStatus:'InTransit'},0],[{allocationType:'OpenAllocation'},null]]) {
+            const out=response();await legacyReports.vehicleInventory({query},out);
+            expect(out.data.totals.averageDaysInStock).toBe(average);
+        }
+    } finally { now.mockRestore(); }
+});

@@ -126,10 +126,11 @@ export function VehicleInventory() {
         >
             {(data) => (
                 <>
-                    <p className="hint">Dates show recorded movements; a dash means the date was not recorded. Clear In stock only to include delivered vehicles.</p>
+                    <p className="hint">Dates show recorded movements; a dash means the date was not recorded. Average Aging excludes vehicles without an In Transit Date. Clear In stock only to include delivered vehicles.</p>
                     <SummaryBar items={[
                         { label: 'Total vehicles', value: fmtInt(data.totals.total) },
                         { label: 'In stock',       value: fmtInt(data.totals.inStock) },
+                        { label: 'Average Aging', value: data.totals.averageDaysInStock == null ? '—' : `${fmt(data.totals.averageDaysInStock)} days`, strong: true },
                         { label: 'Value in stock', value: 'PKR ' + fmt(data.totals.valueInStock), strong: true },
                     ]} />
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
