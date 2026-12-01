@@ -1,4 +1,5 @@
 import React from 'react';
+import './VehicleInventoryPrint.css';
 import { Link } from 'react-router-dom';
 import { ClipboardList, Truck, TrendingUp, Wallet } from 'lucide-react';
 import VehicleStockStatusFilter, { stockStatusLabel } from './VehicleStockStatusFilter';
@@ -135,8 +136,11 @@ export function VehicleInventory() {
                         <BreakdownCard title="By Status" data={Object.fromEntries(Object.entries(data.totals.byStatus).map(([key, count]) => [inventoryStatusLabel(key), count]))} />
                         <BreakdownCard title="By Model" data={data.totals.byModel} />
                     </div>
-                    <div className="card" style={{ overflowX: 'auto' }}>
-                        <table style={tableStyle}>
+                    <div className="card vehicle-inventory-print" style={{ overflowX: 'auto' }}>
+                        <table className="vehicle-inventory-table" style={tableStyle}>
+                            <colgroup>
+                                {['chassis', 'brand', 'model', 'variant', 'color', 'status', 'stock-type', 'date', 'date', 'date', 'price', 'days'].map((name, index) => <col key={index} className={`inventory-col-${name}`} />)}
+                            </colgroup>
                             <thead>
                                 <tr style={trHeader}>
                                     <TH>Chassis</TH><TH>Brand</TH><TH>Model</TH><TH>Variant</TH>
