@@ -62,6 +62,7 @@ import FinancialDashboard from './pages/reports/FinancialDashboard';
 import FinancialRatios from './pages/reports/FinancialRatios';
 import BuPnL              from './pages/reports/BuPnL';
 import StoreSalePnL       from './pages/reports/StoreSalePnL';
+import StoreSaleCareOf from './pages/reports/StoreSaleCareOf';
 import { getVisibleModuleGroups } from './navigationConfig';
 import Login              from './pages/Login';
 import Employees          from './pages/Employees';
@@ -1109,6 +1110,9 @@ function AppShell() {
                     } />
                     <Route path="/reports/bu-pnl" element={
                         <ProtectedRoute moduleKey="report:bu_pnl"><BuPnL /></ProtectedRoute>
+                    } />
+                    <Route path="/reports/store-sale-care-of" element={
+                        <ProtectedRoute moduleKey="report:store_sale_care_off"><StoreSaleCareOf /></ProtectedRoute>
                     } />
                     <Route path="/reports/store-sale-pnl" element={
                         <ProtectedRoute moduleKey="report:store_sale_pnl"><StoreSalePnL /></ProtectedRoute>

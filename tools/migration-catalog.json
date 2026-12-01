@@ -176,6 +176,7 @@
     "174_booking_delivery_reopen.sql": "4983b9c42772cd163d4964a77e692653fc597e40dc07116a443151b2b8b767bd",
     "175_permanent_booking_lock.sql": "6409ae108a428ae5ac0ed0fa7721f5ea8e6c0c3026e979166a9ba9d61e09464e",
     "176_booking_month_locks.sql": "040b4e0575d5cb953205af3b8c2ee44656a5c41c3b4e1d74348ea4d75b793065",
-    "177_vehicle_receipt_workflow.sql": "70172872bc6278e23b18b56fd86452829e9cd31877e567cdb7c5505447322d0b"
+    "177_vehicle_receipt_workflow.sql": "70172872bc6278e23b18b56fd86452829e9cd31877e567cdb7c5505447322d0b",
+    "178_store_sale_care_off_report.sql": "03616d9a6b6417a5b750b1cc0b7df424f4b585fda7bdc7452cb4d134431a5bb3"
   }
 }

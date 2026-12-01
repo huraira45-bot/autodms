@@ -4,6 +4,7 @@ const reports = require('../controllers/reportsController');
 const finalize = require('../controllers/finalizeController');
 const buPnL = require('../controllers/buPnLReportController');
 const ssPnL = require('../controllers/storeSalePnLReportController');
+const careOff = require('../controllers/storeSaleCareOffReportController');
 const { requireAccess, requireAnyAccess } = require('../middleware/permissions');
 const voucherEdits = require('../controllers/voucherEditAuditReportController');
 
@@ -75,6 +76,8 @@ router.get('/cash-credit-expense',    requireAccess('report:cash_credit_expense'
 router.get('/expense-by-department',  requireAccess('report:expense_by_department'),  reports.getExpenseByDepartment);
 router.get('/bu-pnl',                 requireAccess('report:bu_pnl'),                 buPnL.getBuPnL);
 router.get('/store-sale-pnl',         requireAccess('report:store_sale_pnl'),         ssPnL.getStoreSalePnL);
+router.get('/store-sale-care-of', requireAccess('report:store_sale_care_off'), careOff.report);
+router.get('/store-sale-care-of/invoices/:id', requireAccess('report:store_sale_care_off'), careOff.invoice);
 // Unfinalize activity log — anyone in the workflow (AM or Admin) can view it,
 // even if they don't have the general finance-reports permission.
 router.get('/unfinalize-log',         requireAnyAccess('am_approve', 'admin_unfinalize', 'report:unfinalize_log'),

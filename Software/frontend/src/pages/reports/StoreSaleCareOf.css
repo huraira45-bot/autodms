@@ -1,0 +1,53 @@
+.store-care-of-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: #0008;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.store-care-of-dialog {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  width: min(1100px, 95vw);
+  max-height: 90vh;
+  overflow: auto;
+  box-shadow: 0 15px 50px #0005;
+}
+@media print {
+  body.print-landscape .store-care-of-report {
+    width: 100% !important;
+    padding: 0 !important;
+    border: 0 !important;
+    break-inside: auto !important;
+  }
+  body.print-landscape .store-care-of-report table {
+    width: 100% !important;
+    table-layout: fixed !important;
+    font-size: 7.5pt !important;
+  }
+  body.print-landscape .store-care-of-report th,
+  body.print-landscape .store-care-of-report td {
+    padding: 2pt !important;
+    font-size: inherit !important;
+    overflow-wrap: anywhere;
+  }
+  body.print-landscape .store-care-of-report h3 {
+    padding: 3pt 0 !important;
+    font-size: 10pt !important;
+  }
+  .store-care-of-report thead {
+    display: table-header-group;
+  }
+  .store-care-of-report tr {
+    break-inside: avoid;
+  }
+  body.print-landscape .store-care-of-totals {
+    gap: 4pt 10pt !important;
+    padding: 3pt 0 !important;
+    font-size: 8pt !important;
+  }
+}
