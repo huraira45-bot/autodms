@@ -5,6 +5,7 @@ import VehicleStockStatusFilter, { stockStatusLabel } from './VehicleStockStatus
 import VehicleStockTypeFilter, { stockTypeLabel } from './VehicleStockTypeFilter';
 import ReportShell, { TH, TD, fmt, fmtInt, todayISO, PeriodControls } from './ReportShell';
 
+const inventoryStatusLabel = value => value === 'AtDealer' ? 'At Dealership' : value;
 const inventoryCsv = value => /^[=+\-@\t\r]/.test(String(value || '')) ? `'${value}` : value ?? '';
 
 const firstOfMonthISO = () => {
@@ -113,8 +114,8 @@ export function VehicleInventory() {
             superWide
             excelExport={data => ({
                 filename: 'vehicle-inventory.csv',
-                headers: ['Chassis', 'Brand', 'Model', 'Variant', 'Color', 'Year', 'Location', 'Status', 'Stock type', 'In Transit Date', 'At Dealer Date', 'Delivered Date', 'Standard Price', 'Days in Stock'],
-                rows: data.rows.map(r => [r.ChasisNo, r.Brand, r.Model, r.Variant, r.Color, r.Year, r.Location, r.StockPosition || r.Status, stockTypeLabel(r.AllocationType), r.InTransitAt || '', r.ReceivedAt || '', r.DeliveredAt || '', r.StandardPrice, r.DaysInStock ?? ''].map(inventoryCsv)),
+                headers: ['Chassis', 'Brand', 'Model', 'Variant', 'Color', 'Status', 'Stock type', 'In Transit Date', 'At Dealership Date', 'Delivered Date', 'Standard Price', 'Days in Stock'],
+                rows: data.rows.map(r => [r.ChasisNo, r.Brand, r.Model, r.Variant, r.Color, inventoryStatusLabel(r.StockPosition || r.Status), stockTypeLabel(r.AllocationType), r.InTransitAt || '', r.ReceivedAt || '', r.DeliveredAt || '', r.StandardPrice, r.DaysInStock ?? ''].map(inventoryCsv)),
             })}
             defaultParams={{ inStockOnly: '1' }}
             printFilterSummary={params => [stockStatusLabel(params.stockStatus), params.allocationType && stockTypeLabel(params.allocationType), params.inStockOnly === '1' && 'In stock only (not delivered)'].filter(Boolean).join(' | ')}
@@ -131,7 +132,7 @@ export function VehicleInventory() {
                         { label: 'Value in stock', value: 'PKR ' + fmt(data.totals.valueInStock), strong: true },
                     ]} />
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                        <BreakdownCard title="By Status" data={data.totals.byStatus} />
+                        <BreakdownCard title="By Status" data={Object.fromEntries(Object.entries(data.totals.byStatus).map(([key, count]) => [inventoryStatusLabel(key), count]))} />
                         <BreakdownCard title="By Model" data={data.totals.byModel} />
                     </div>
                     <div className="card" style={{ overflowX: 'auto' }}>
@@ -139,15 +140,15 @@ export function VehicleInventory() {
                             <thead>
                                 <tr style={trHeader}>
                                     <TH>Chassis</TH><TH>Brand</TH><TH>Model</TH><TH>Variant</TH>
-                                    <TH>Color</TH><TH>Year</TH>
-                                    <TH>Location</TH><TH>Status</TH><TH>Stock type</TH>
-                                    <TH>In Transit Date</TH><TH>At Dealer Date</TH><TH>Delivered Date</TH>
+                                    <TH>Color</TH>
+                                    <TH>Status</TH><TH>Stock type</TH>
+                                    <TH>In Transit Date</TH><TH>At Dealership Date</TH><TH>Delivered Date</TH>
                                     <TH align="right">Std Price</TH>
                                     <TH align="right">Days in Stock</TH>
                                 </tr>
                             </thead>
                             <tbody>
-                                {data.rows.length === 0 && <Empty cols={14}>No vehicles match these filters.</Empty>}
+                                {data.rows.length === 0 && <Empty cols={12}>No vehicles match these filters.</Empty>}
                                 {data.rows.map(r => (
                                     <tr key={r.ChasisNo} style={trBody}>
                                         <TD mono>{r.ChasisNo}</TD>
@@ -155,8 +156,6 @@ export function VehicleInventory() {
                                         <TD mono>{r.Model}</TD>
                                         <TD>{r.Variant}</TD>
                                         <TD>{r.Color}</TD>
-                                        <TD>{r.Year}</TD>
-                                        <TD>{r.Location}</TD>
                                         <TD><StatusPill v={r.StockPosition || r.Status} />{r.Status === 'Allocated' && <div><small>Allocated — included in stock</small></div>}</TD><TD>{stockTypeLabel(r.AllocationType)}</TD>
                                         <TD>{r.InTransitAt || '—'}</TD><TD>{r.ReceivedAt || '—'}</TD><TD>{r.DeliveredAt || '—'}</TD>
                                         <TD align="right" mono>{fmt(r.StandardPrice)}</TD>
@@ -369,7 +368,7 @@ function StatusPill({ v }) {
     const sty = palette[v] || { bg: '#f1f5f9', col: '#475569' };
     return (
         <span style={{ background: sty.bg, color: sty.col, padding: '2px 8px',
-                       borderRadius: 99, fontSize: '0.72rem', fontWeight: 600 }}>{v || '—'}</span>
+                       borderRadius: 99, fontSize: '0.72rem', fontWeight: 600 }}>{inventoryStatusLabel(v) || '—'}</span>
     );
 }
 
