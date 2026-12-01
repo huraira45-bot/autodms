@@ -1,0 +1,68 @@
+/* Keep this 12-column report within the shared A4 landscape print area. */
+@media print {
+  body.print-landscape .booking-payments-print {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    break-inside: auto !important;
+  }
+  body.print-landscape .booking-payments-print .booking-payments-table {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    font-size: 7pt !important;
+    line-height: 1.2 !important;
+    font-variant-numeric: tabular-nums;
+  }
+  .booking-payments-table .payment-col-booking { width: 12%; }
+  .booking-payments-table .payment-col-customer { width: 11%; }
+  .booking-payments-table .payment-col-vehicle { width: 11%; }
+  .booking-payments-table .payment-col-salesperson { width: 8%; }
+  .booking-payments-table .payment-col-amount { width: 8%; }
+  .booking-payments-table .payment-col-payment-status { width: 5%; }
+  body.print-landscape .booking-payments-print .booking-payments-table th,
+  body.print-landscape .booking-payments-print .booking-payments-table td {
+    padding: 2pt !important;
+    font-size: inherit !important;
+    line-height: inherit !important;
+    vertical-align: top !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  body.print-landscape .booking-payments-print .booking-payments-table th {
+    font-size: 6.5pt !important;
+    letter-spacing: 0 !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+  }
+  body.print-landscape .booking-payments-print .booking-payments-table td:nth-child(5),
+  body.print-landscape .booking-payments-print .booking-payments-table td:nth-child(6),
+  body.print-landscape .booking-payments-print .booking-payments-table td:nth-child(7),
+  body.print-landscape .booking-payments-print .booking-payments-table td:nth-child(9),
+  body.print-landscape .booking-payments-print .booking-payments-table td:nth-child(10),
+  body.print-landscape .booking-payments-print .booking-payments-table td:nth-child(11) {
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+  }
+  body.print-landscape .booking-payments-print .booking-payments-table td div,
+  body.print-landscape .booking-payments-print .booking-payments-table small {
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    font-size: inherit !important;
+  }
+  .booking-payments-table thead { display: table-header-group; }
+  .booking-payments-table tr { break-inside: avoid; page-break-inside: avoid; }
+  body.print-landscape .booking-payments-summary {
+    padding: 3pt 0 !important;
+    gap: 4pt 10pt !important;
+    font-size: 7.5pt !important;
+    break-inside: avoid;
+  }
+  body.print-landscape .booking-payments-notes {
+    font-size: 7pt !important;
+    line-height: 1.25 !important;
+    margin: 4pt 0 !important;
+  }
+}

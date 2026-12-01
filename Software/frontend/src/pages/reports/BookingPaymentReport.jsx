@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import './BookingPaymentPrint.css';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { Wallet } from 'lucide-react';
@@ -83,7 +84,7 @@ export default function BookingPaymentReport() {
                 ]),
             })}>
             {data => <>
-                <div className="card" style={{ display: 'flex', flexWrap: 'wrap', gap: 18 }}>
+                <div className="card booking-payments-summary" style={{ display: 'flex', flexWrap: 'wrap', gap: 18 }}>
                     <span>Bookings: <strong>{data.totals.count}</strong></span>
                     <span>Vehicle price: <strong>{fmt(data.totals.VehiclePrice)}</strong></span>
                     <span>Customer received: <strong>{fmt(data.totals.VehiclePaid)}</strong></span>
@@ -92,7 +93,8 @@ export default function BookingPaymentReport() {
                     <span>Master paid / approved: <strong>{fmt(data.totals.MasterPaid)}</strong></span>
                     <span>Master balance: <strong style={{ color: '#b45309' }}>{fmt(data.totals.MasterRemaining)}</strong></span>
                 </div>
-                <div className="card" style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                <div className="card booking-payments-print" style={{ overflowX: 'auto' }}><table className="booking-payments-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                    <colgroup>{['booking', 'customer', 'vehicle', 'salesperson', 'amount', 'amount', 'amount', 'payment-status', 'amount', 'amount', 'amount', 'payment-status'].map((name, index) => <col key={index} className={`payment-col-${name}`} />)}</colgroup>
                     <thead><tr><TH>Booking / date</TH><TH>Customer</TH><TH>Model / variant</TH><TH>Salesperson</TH><TH align="right">Vehicle price</TH><TH align="right">Customer paid / settled</TH><TH align="right">Customer balance</TH><TH>Customer payment</TH><TH align="right">Master due</TH><TH align="right">Paid to Master</TH><TH align="right">Master balance</TH><TH>Master payment</TH></tr></thead>
                     <tbody>{!data.rows.length && <tr><td colSpan={12} style={{ padding: 24, textAlign: 'center' }}>No bookings match these filters.</td></tr>}
                         {data.rows.map(r => <tr key={r.BookingID} style={{ borderBottom: '1px solid #e2e8f0' }}>
@@ -110,7 +112,7 @@ export default function BookingPaymentReport() {
                         </tr>)}
                     </tbody>
                 </table></div>
-                <p style={{ fontSize: 12, color: '#64748b' }}>All amounts are PKR. Customer paid / settled uses recorded vehicle payments or explicit owner-confirmed historical settlement totals; premium is separate. Master due uses the agreed Master amount or applicable vehicle rate. Posted direct pay orders count; voided remittances are deducted. Delivery settlement entries do not remove amounts already sent. * Historical approvals count toward Master payment without posting a voucher; Excel lists those approvals and posted remittances separately. Owner-confirmed historical settlements can clear report balances without creating ledger vouchers; these rows are labelled Historical settlement, and Excel shows the recorded receipts, approved settlement totals and confirming user separately. Date filters select bookings; payment figures show their current position.</p>
+                <p className="booking-payments-notes" style={{ fontSize: 12, color: '#64748b' }}>All amounts are PKR. Customer paid / settled uses recorded vehicle payments or explicit owner-confirmed historical settlement totals; premium is separate. Master due uses the agreed Master amount or applicable vehicle rate. Posted direct pay orders count; voided remittances are deducted. Delivery settlement entries do not remove amounts already sent. * Historical approvals count toward Master payment without posting a voucher; Excel lists those approvals and posted remittances separately. Owner-confirmed historical settlements can clear report balances without creating ledger vouchers; these rows are labelled Historical settlement, and Excel shows the recorded receipts, approved settlement totals and confirming user separately. Date filters select bookings; payment figures show their current position.</p>
             </>}
         </ReportShell>
     </>;
