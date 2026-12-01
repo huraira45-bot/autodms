@@ -23,13 +23,16 @@ function validateTransitCreation(body) {
   const actualAt = parseActualDate(body.ActualMovementAt, 'in-transit');
   return { type, variant, booking, actualAt };
 }
-async function createTransitVehicle(body, user) {
+// This trusted service option is used by an owner-authorized import only.
+// HTTP handlers do not pass request fields into this option.
+async function createTransitVehicle(body, user, { allocationDocumentExceptionReason } = {}) {
   const plan = validateTransitCreation(body);
   const pool = await getPool();
   const tx = new sql.Transaction(pool);
   await tx.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);
   try {
     let booking = null;
+    let missingAllocationDocuments = [];
     if (plan.booking) {
       booking = (
         await new sql.Request(tx)
@@ -63,7 +66,9 @@ async function createTransitVehicle(body, user) {
         plan.booking,
         plan.type === 'OpenAllocation' ? ['CNIC'] : ['PBO', 'CNIC'],
       );
-      if (missing.length)
+      missingAllocationDocuments = missing;
+      const approvedException = typeof allocationDocumentExceptionReason === 'string' && allocationDocumentExceptionReason.trim().length >= 10 && allocationDocumentExceptionReason.length <= 250;
+      if (missing.length && !approvedException)
         fail(
           'Upload required booking documents before allocation: ' + missing.join(', ') + '.',
           412,
@@ -114,7 +119,8 @@ async function createTransitVehicle(body, user) {
         .input(
           'reason',
           sql.NVarChar(500),
-          'Chassis ' + body.ChasisNo.trim() + ' received In Transit and allocated to this booking.',
+          'Chassis ' + body.ChasisNo.trim() + ' received In Transit and allocated to this booking.' +
+          (missingAllocationDocuments.length ? ' Missing allocation documents: ' + missingAllocationDocuments.join(', ') + '. Owner exception: ' + allocationDocumentExceptionReason + '. Gate pass requires documents.' : ''),
         )
         .query(
           `UPDATE dms_SalesBookings SET AllocatedVehicleID=@vid,Status='Allocated',UpdatedAt=GETDATE(),UpdatedByEmployeeID=@emp,UpdatedByName=@name WHERE BookingID=@id AND AllocatedVehicleID IS NULL AND Status=@state; IF @@ROWCOUNT<>1 THROW 51064,'Booking allocation changed. Refresh and retry.',1; INSERT dms_BookingStateTransitions(BookingID,FromState,ToState,ActorEmployeeID,ActorName,Reason) VALUES(@id,@state,'Allocated',@emp,@name,@reason); INSERT dms_SalesAuditLog(BookingID,EntityType,EntityID,Action,OldValue,NewValue,ActorEmployeeID,ActorUserID,ActorName,Notes) VALUES(@id,'Booking',@id,'AllocateVehicle',@old,@next,@emp,@uid,@name,@reason);`,

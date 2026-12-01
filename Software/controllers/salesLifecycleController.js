@@ -1,3 +1,4 @@
+const { deliveryDocumentGate } = require('../services/deliveryDocumentGateService');
 /**
  * Sales Module — Lifecycle transitions: Allocation, Master Invoice, Delivery, Gate Pass.
  *
@@ -637,6 +638,10 @@ exports.deliveryReadiness = async (req, res) => {
         const fullyPaid = paidPct >= 100;
         const reasons = [];
         if (!b.AllocatedVehicleID) reasons.push('Vehicle not allocated');
+        if (b.AllocatedVehicleID) {
+            const gate = await deliveryDocumentGate(pool, id, b.AllocatedVehicleID);
+            if (gate.message) reasons.push(gate.message);
+        }
         // Master Invoice is NOT a prerequisite for delivery (owner ask
         // 2026-08-07) — in the agency model the dealer never owns the
         // vehicle, so Master Invoice only affects the Master incentive
@@ -776,6 +781,8 @@ exports.issueGatePass = async (req, res) => {
         if (!['Allocated', 'MasterInvoicePosted', 'ReadyForDelivery'].includes(b.Status)) {
             return res.status(409).json({ error: `Status must be Allocated / MasterInvoicePosted / ReadyForDelivery (got ${b.Status})` });
         }
+        const documentGate = await deliveryDocumentGate(pool, id, b.AllocatedVehicleID);
+        if (documentGate.message) return res.status(412).json({ error: documentGate.message, missingDocuments: documentGate.missing });
         if (!fullyPaid) {
             if (!b.AllowPartialDelivery) return res.status(409).json({ error: 'Not fully paid and partial delivery not authorized.' });
             if (paidPct < 50) return res.status(409).json({ error: `Paid only ${paidPct.toFixed(1)}% — below floor.` });
@@ -828,6 +835,8 @@ exports.issueGatePass = async (req, res) => {
                 || currentBooking.AllocatedVehicleID !== b.AllocatedVehicleID) {
                 throw new Error('The booking price or status changed. Refresh before issuing the gate pass.');
             }
+            const lockedDocuments = await deliveryDocumentGate(tx, id, currentBooking.AllocatedVehicleID);
+            if (lockedDocuments.message) throw Object.assign(new Error(lockedDocuments.message), { statusCode: 412 });
             const lockedMaster = await masterRemittancePosition(tx,id);
             if (lockedMaster?.enforceable && lockedMaster.shortfall>0)
                 throw new Error('Master payment approval or remittance changed. Refresh before issuing the gate pass.');

@@ -1,3 +1,4 @@
+jest.mock('../services/deliveryDocumentGateService', () => ({ deliveryDocumentGate: jest.fn(async () => ({ missing: [], required: ['CNIC','PBO'], message: null })) }));
 jest.mock('../config/db',()=>({
     getPool:jest.fn(),sql:{Int:'Int',NVarChar:()=> 'NVarChar',Decimal:()=> 'Decimal',
         Request:class{constructor(tx){this.tx=tx;}input(){return this;}query(){return this.tx.query();}}}
@@ -10,7 +11,7 @@ const lc=require('../controllers/salesLifecycleController');
 let mockBooking;
 const response=()=>({status:jest.fn().mockReturnThis(),json:jest.fn()});
 beforeEach(()=>{
-    jest.clearAllMocks();
+    jest.clearAllMocks();require('../services/deliveryDocumentGateService').deliveryDocumentGate.mockResolvedValue({missing:[],message:null});
     const row={BookingID:30,Status:'Allocated',AllocatedVehicleID:31,NegotiatedPrice:1000,
         AmountPaidToDate:1000,WholesalePrice:1000,ChasisNo:'TEST-CHASSIS',VariantCode:'OSHAN'};
     mockBooking=row;
@@ -58,4 +59,11 @@ it('cannot use a historical confirmation on a normal booking',async()=>{
  mockBooking.IsHistorical=false;mockBooking.HistoricalMasterApprovedAmount=1000;
  loadMasterPosition.mockResolvedValue([]);const res=response();await lc.deliveryReadiness({params:{id:'30'}},res);
  expect(res.json.mock.calls[0][0].ready).toBe(false);
+});
+
+it('readiness displays missing documents even when both payment checks pass',async()=>{
+    require('../services/deliveryDocumentGateService').deliveryDocumentGate.mockResolvedValueOnce({missing:['CNIC'],message:'Required documents missing: CNIC.'});
+    loadMasterPosition.mockResolvedValue([{GLCAID:101,Net:1000}]);const res=response();
+    await lc.deliveryReadiness({params:{id:'30'}},res);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ready:false,blockingReasons:expect.arrayContaining(['Required documents missing: CNIC.'])}));
 });

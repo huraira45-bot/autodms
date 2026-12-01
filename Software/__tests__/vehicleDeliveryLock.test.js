@@ -1,3 +1,4 @@
+jest.mock('../services/deliveryDocumentGateService', () => ({ deliveryDocumentGate: jest.fn(async () => ({ missing: [], required: ['CNIC','PBO'], message: null })) }));
 const mockEvents=[],mockQueries=[];let mockBooking,mockVehicle,mockMapped,mockChangedVehicle,mockRows;
 jest.mock('../config/db',()=>{
     class Request {
@@ -40,7 +41,7 @@ const response=()=>({code:200,status(code){this.code=code;return this;},json(dat
 const req=()=>({params:{id:'8'},body:{},user:{userId:1,groupId:1,userName:'Admin'}});
 let errorLog;
 beforeEach(()=>{
-    jest.clearAllMocks();mockEvents.length=0;mockQueries.length=0;mockMapped=true;mockChangedVehicle=null;
+    jest.clearAllMocks();require('../services/deliveryDocumentGateService').deliveryDocumentGate.mockResolvedValue({missing:[],required:['CNIC','PBO'],message:null});mockEvents.length=0;mockQueries.length=0;mockMapped=true;mockChangedVehicle=null;
     mockBooking={BookingID:8,Status:'Allocated',AllocatedVehicleID:90,NegotiatedPrice:1000,AmountPaidToDate:1000,MasterAgreedAmount:1000,WholesalePrice:1000};
     mockVehicle={VehicleID:90,Status:'Allocated',CurrentBookingID:8,RecordedStockPosition:'AtDealer',SoldDeliveredAt:null};mockRows=[];
     locks.markVehicleDelivered.mockImplementation(async()=>{mockEvents.push('delivered');});
@@ -129,4 +130,21 @@ test('gate-pass delivery refuses a chassis without matching ownership',async()=>
  mockVehicle.CurrentBookingID=null;
  await expect(actualLocks.markVehicleDelivered({}, {vehicleId:90,bookingId:8,user:req().user})).rejects.toMatchObject({statusCode:409});
  expect(mockQueries).toHaveLength(1);
+});
+
+test('missing delivery documents stop the request before creating any voucher or gate pass', async()=>{
+    require('../services/deliveryDocumentGateService').deliveryDocumentGate.mockResolvedValueOnce({missing:['CNIC'],message:'Required documents missing: CNIC. Upload them before issuing the gate pass.'});
+    const res=response();await lifecycle.issueGatePass(req(),res);
+    expect(res.code).toBe(412);expect(res.data.error).toContain('documents missing: CNIC');
+    expect(mockEvents).not.toContain('pass');expect(mockEvents).not.toContain('begin');
+    expect(require('../services/salesDeliveryPostingService').postDeliveryVoucher).not.toHaveBeenCalled();
+});
+test('documents removed after preflight are rechecked inside the gate-pass transaction', async()=>{
+    require('../services/deliveryDocumentGateService').deliveryDocumentGate
+      .mockResolvedValueOnce({missing:[],message:null})
+      .mockResolvedValueOnce({missing:['PBO'],message:'Required documents missing: PBO.'});
+    const res=response();await lifecycle.issueGatePass(req(),res);
+    expect(res.code).toBe(412);expect(mockEvents).toContain('rollback');
+    expect(mockEvents).not.toContain('pass');expect(mockEvents).not.toContain('commit');
+    expect(require('../services/salesDeliveryPostingService').postDeliveryVoucher).not.toHaveBeenCalled();
 });

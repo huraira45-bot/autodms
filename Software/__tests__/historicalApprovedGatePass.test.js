@@ -1,3 +1,4 @@
+jest.mock('../services/deliveryDocumentGateService', () => ({ deliveryDocumentGate: jest.fn(async () => ({ missing: [], required: ['CNIC','PBO'], message: null })) }));
 let mockBooking,mockTransactions,mockWrites,mockRevoke,mockPriceChange;
 jest.mock('../config/db',()=>{
  class Request{constructor(owner){this.owner=owner;this.values={};}input(k,_t,v){this.values[k]=v;return this;}
