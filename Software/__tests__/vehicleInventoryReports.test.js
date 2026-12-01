@@ -137,3 +137,18 @@ test('inventory preserves actual dispatch, arrival and delivery dates and does n
     expect(all.data.rows[0]).toMatchObject({InTransitAt:'2026-11-28',ReceivedAt:'2026-11-29',DeliveredAt:'2026-12-01'});
     expect(all.data.rows[1]).toMatchObject({InTransitAt:null,ReceivedAt:null,DeliveredAt:null});
 });
+
+
+test('Days in Stock starts at dispatch rather than arrival, using Pakistan calendar dates', async () => {
+    const now=jest.spyOn(Date,'now').mockReturnValue(Date.parse('2026-12-01T18:00:00Z'));
+    try {
+        database([[{ChasisNo:'ARRIVED',Status:'AtDealer',InTransitAt:new Date('2026-11-14T00:00:00Z'),ReceivedAt:new Date('2026-11-21T00:00:00Z')},
+            {ChasisNo:'NO-TRANSIT-DATE',Status:'AtDealer',ReceivedAt:new Date('2026-11-21T00:00:00Z')},
+            {ChasisNo:'TODAY',Status:'InTransit',InTransitAt:new Date('2026-12-01T23:30:00Z')}]]);
+        const out=response();await legacyReports.vehicleInventory({query:{}},out);
+        expect(out.data.rows.map(r=>r.DaysInStock)).toEqual([17,null,0]);
+        now.mockReturnValue(Date.parse('2026-12-01T19:15:00Z'));
+        const nextDay=response();await legacyReports.vehicleInventory({query:{}},nextDay);
+        expect(nextDay.data.rows.map(r=>r.DaysInStock)).toEqual([18,null,1]);
+    } finally { now.mockRestore(); }
+});

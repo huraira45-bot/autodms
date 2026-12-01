@@ -112,6 +112,9 @@ exports.vehicleInventory = async (req, res) => {
             LEFT JOIN dms_VehicleModel m    ON vr.ModelID = m.ModelID
             ORDER BY v.ReceivedAt DESC, v.VehicleID DESC`);
 
+        // SQL movement timestamps use Pakistan wall-clock dates. Age by calendar
+        // day in Pakistan so transit time-of-day cannot shift the displayed age.
+        const stockToday = Date.parse(new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10));
         const inventoryRows = r.recordset.map(x => ({
             ChasisNo:        x.ChasisNo,
             EngineNo:        x.EngineNo || '',
@@ -129,7 +132,7 @@ exports.vehicleInventory = async (req, res) => {
             InTransitAt:     x.InTransitAt?.toISOString().slice(0,10) || null,
             ReceivedAt:      x.ReceivedAt?.toISOString().slice(0,10) || null,
             DeliveredAt:     x.SoldDeliveredAt?.toISOString().slice(0,10) || null,
-            DaysInStock:     x.ReceivedAt ? Math.floor((Date.now() - new Date(x.ReceivedAt).getTime()) / 86400000) : null,
+            DaysInStock:     x.InTransitAt ? Math.max(0, Math.round((stockToday - Date.parse(new Date(x.InTransitAt).toISOString().slice(0,10))) / 86400000)) : null,
         }));
 
         const isInStock = row => !['Delivered','Sold','Returned'].includes(row.Status);

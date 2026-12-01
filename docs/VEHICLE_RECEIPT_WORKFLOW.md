@@ -17,3 +17,5 @@ SQL validation passed on the isolated local development SQL Server with rollback
 Vehicle Inventory shows the recorded In Transit (InTransitAt), At Dealer (ReceivedAt), and Delivered (SoldDeliveredAt) dates in the table, printout and Excel export. Missing dates stay blank in exports and appear as a dash on screen; creation dates are never substituted. Clear In stock only to include delivered vehicles.
 
 An owner-authorized workbook import may defer missing allocation documents using a trusted internal service option; HTTP request fields cannot enable it. The allocation audit names the missing documents and reason. Gate-pass readiness and issuance require active CNIC documents and, for Booked stock, PBO documents. Issuance rechecks under transaction locks before any delivery voucher or gate pass is created.
+
+Vehicle Inventory Days in Stock counts calendar days from InTransitAt to today in Pakistan time, starting at zero on the dispatch date. ReceivedAt does not reset the age. Missing transit dates produce a dash on screen and blank export values.
