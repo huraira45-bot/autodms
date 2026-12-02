@@ -1,4 +1,5 @@
-/* Keep this 12-column report within the shared A4 landscape print area. */
+/* Keep this 13-column report within the shared A4 landscape print area. */
+.booking-payment-print-only { display: none; }
 @media print {
   body.print-landscape .booking-payments-print {
     width: 100% !important;
@@ -16,12 +17,17 @@
     line-height: 1.2 !important;
     font-variant-numeric: tabular-nums;
   }
-  .booking-payments-table .payment-col-booking { width: 12%; }
-  .booking-payments-table .payment-col-customer { width: 11%; }
-  .booking-payments-table .payment-col-vehicle { width: 11%; }
-  .booking-payments-table .payment-col-salesperson { width: 8%; }
-  .booking-payments-table .payment-col-amount { width: 8%; }
+  .booking-payments-table .payment-col-booking { width: 11%; }
+  .booking-payments-table .payment-col-customer { width: 10%; }
+  .booking-payments-table .payment-col-vehicle { width: 10%; }
+  .booking-payments-table .payment-col-salesperson { width: 7%; }
+  .booking-payments-table .payment-col-amount { width: 7%; }
   .booking-payments-table .payment-col-payment-status { width: 5%; }
+  .booking-payments-table .payment-col-remarks { width: 10%; }
+  body.print-landscape .booking-payments-table .booking-payment-print-only { display: table-cell !important; }
+  body.print-landscape .booking-payments-table col.booking-payment-print-only { display: table-column !important; }
+  .booking-payments-table .payment-remarks-space { min-height: 22pt; border-bottom: 0.5pt dotted #94a3b8; }
+
   body.print-landscape .booking-payments-print .booking-payments-table th,
   body.print-landscape .booking-payments-print .booking-payments-table td {
     padding: 2pt !important;

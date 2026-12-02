@@ -94,9 +94,9 @@ export default function BookingPaymentReport() {
                     <span>Master balance: <strong style={{ color: '#b45309' }}>{fmt(data.totals.MasterRemaining)}</strong></span>
                 </div>
                 <div className="card booking-payments-print" style={{ overflowX: 'auto' }}><table className="booking-payments-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-                    <colgroup>{['booking', 'customer', 'vehicle', 'salesperson', 'amount', 'amount', 'amount', 'payment-status', 'amount', 'amount', 'amount', 'payment-status'].map((name, index) => <col key={index} className={`payment-col-${name}`} />)}</colgroup>
-                    <thead><tr><TH>Booking / date</TH><TH>Customer</TH><TH>Model / variant</TH><TH>Salesperson</TH><TH align="right">Vehicle price</TH><TH align="right">Customer paid / settled</TH><TH align="right">Customer balance</TH><TH>Customer payment</TH><TH align="right">Master due</TH><TH align="right">Paid to Master</TH><TH align="right">Master balance</TH><TH>Master payment</TH></tr></thead>
-                    <tbody>{!data.rows.length && <tr><td colSpan={12} style={{ padding: 24, textAlign: 'center' }}>No bookings match these filters.</td></tr>}
+                    <colgroup>{['booking', 'customer', 'vehicle', 'salesperson', 'amount', 'amount', 'amount', 'payment-status', 'amount', 'amount', 'amount', 'payment-status'].map((name, index) => <col key={index} className={`payment-col-${name}`} />)}<col className="payment-col-remarks booking-payment-print-only" /></colgroup>
+                    <thead><tr><TH>Booking / date</TH><TH>Customer</TH><TH>Model / variant</TH><TH>Salesperson</TH><TH align="right">Vehicle price</TH><TH align="right">Customer paid / settled</TH><TH align="right">Customer balance</TH><TH>Customer payment</TH><TH align="right">Master due</TH><TH align="right">Paid to Master</TH><TH align="right">Master balance</TH><TH>Master payment</TH><th className="booking-payment-print-only">Remarks</th></tr></thead>
+                    <tbody>{!data.rows.length && <tr><td colSpan={13} style={{ padding: 24, textAlign: 'center' }}>No bookings match these filters.</td></tr>}
                         {data.rows.map(r => <tr key={r.BookingID} style={{ borderBottom: '1px solid #e2e8f0' }}>
                             <TD><Link to={`/sales/bookings/${r.BookingID}`}>{r.BookingNo}</Link><div><small>DMS: {r.DMSBookingNumber || '—'}</small></div><div>{r.BookingDate}</div><small>{r.Status}{r.IsHistorical ? ' | Historical' : ''}</small><div><small>Promised: {formatDeliveryMonth(r.PromisedDeliveryMonth)}</small></div></TD>
                             <TD>{r.CustomerName}<div>{r.Phone}</div></TD>
@@ -109,6 +109,7 @@ export default function BookingPaymentReport() {
                             <TD align="right">{fmt(r.MasterPaid)}{r.MasterApprovalUsed && <div><small>Historical approval *</small></div>}{r.MasterSettlementUsed && <div><small>Historical settlement *</small></div>}</TD>
                             <TD align="right" bold>{fmt(r.MasterRemaining)}{r.MasterOverpaid > 0 && <div><small>Excess: {fmt(r.MasterOverpaid)}</small></div>}</TD>
                             <TD><PaymentStatus value={r.MasterPaymentStatus} /></TD>
+                            <td className="booking-payment-print-only"><div className="payment-remarks-space" /></td>
                         </tr>)}
                     </tbody>
                 </table></div>
