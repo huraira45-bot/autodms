@@ -1,5 +1,5 @@
 const mockQueries = [];
-let mockVehicle, mockBooking, mockFailAudit;
+let mockVehicle, mockBooking, mockFailAudit, mockFreightAvailable;
 const mockTx = { begin: jest.fn(), commit: jest.fn(), rollback: jest.fn() };
 jest.mock('../config/db', () => ({
   getPool: jest.fn(async () => ({})),
@@ -21,6 +21,8 @@ jest.mock('../config/db', () => ({
         if (query.includes('SELECT v.*')) return { recordset: mockVehicle ? [mockVehicle] : [] };
         if (query.includes('SELECT BookingID,AllocatedVehicleID'))
           return { recordset: mockBooking ? [mockBooking] : [] };
+        if (query.includes('FROM dms_VehicleFreightSlips'))
+          return { recordset: mockFreightAvailable ? [{ FreightSlipID: 5 }] : [] };
         if (query.includes('FROM @updated')) return { recordset: [{ VehicleID: 90 }] };
         if (query.includes('INSERT dms_VehicleReceiptEvents') && mockFailAudit)
           throw Error('Audit failed');
@@ -50,6 +52,7 @@ beforeEach(() => {
   mockVehicle = atMaster();
   mockBooking = { BookingID: 8, AllocatedVehicleID: 90, Status: 'Allocated' };
   mockFailAudit = false;
+  mockFreightAvailable = true;
 });
 const movement = () => ({ Status: 'InTransit', ActualMovementAt: '2026-11-28T10:30' });
 test('booked chassis requires allocation before transit', () => {
@@ -207,3 +210,42 @@ test.each(['AtMaster', 'AtDealer', 'Allocated', 'Delivered', 'Returned'])(
     expect(mockQueries).toHaveLength(0);
   },
 );
+
+test('missing freight slip blocks arrival and rolls back before changing stock', async () => {
+  mockVehicle = {
+    ...atMaster(),
+    CurrentBookingID: null,
+    AllocationType: 'OpenAllocation',
+    Status: 'InTransit',
+    RecordedStockPosition: 'InTransit',
+    InTransitAt: '2026-11-28T10:30:00Z',
+  };
+  mockFreightAvailable = false;
+  await expect(
+    updateVehicleReceipt(90, { Status: 'AtDealer', ActualMovementAt: '2026-11-29T12:00' }, {}),
+  ).rejects.toMatchObject({ statusCode: 412 });
+  expect(mockTx.rollback).toHaveBeenCalled();
+  expect(mockTx.commit).not.toHaveBeenCalled();
+  expect(mockQueries.some((q) => q.query.includes('UPDATE v SET'))).toBe(false);
+});
+test('arrival evidence is scoped to this vehicle and recorded with the receipt event', async () => {
+  mockVehicle = {
+    ...atMaster(),
+    CurrentBookingID: null,
+    AllocationType: 'OpenAllocation',
+    Status: 'InTransit',
+    RecordedStockPosition: 'InTransit',
+    InTransitAt: '2026-11-28T10:30:00Z',
+  };
+  await updateVehicleReceipt(
+    90,
+    { Status: 'AtDealer', ActualMovementAt: '2026-11-29T12:00', FreightSlipID: 5 },
+    {},
+  );
+  const query = mockQueries.find((q) => q.query.includes('FROM dms_VehicleFreightSlips'));
+  expect(query.values).toMatchObject({ vehicle: 90, slip: 5 });
+  expect(query.query).toContain('VehicleID=@vehicle');
+  expect(
+    mockQueries.find((q) => q.query.includes('INSERT dms_VehicleReceiptEvents')).values.freight,
+  ).toBe(5);
+});

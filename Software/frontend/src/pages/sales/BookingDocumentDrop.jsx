@@ -27,6 +27,7 @@ const ALLOWED_MIME = new Set(Object.values(MIME_BY_EXT));
 export const DOC_TYPE_LABELS = {
     PBO: 'PBO',
     CNIC: 'CNIC',
+    VehicleDeliveryAcceptance: 'Vehicle Delivery Acceptance Certificate',
     AuthorityLetter: 'Authority letter',
     ProofOfPayment: 'Proof of payment',
     Other: 'Other document',
@@ -43,6 +44,7 @@ function mimeOf(file) {
 function guessDocType(name, types) {
     const n = String(name).toLowerCase();
     const has = (t) => types.includes(t);
+    if(has('VehicleDeliveryAcceptance') && /delivery.*(accept|cert)|acceptance/.test(n))return 'VehicleDeliveryAcceptance';
     if (has('PBO') && (/(^|[^a-z])pbo([^a-z]|$)/.test(n) || /pay[\s_-]*order|booking[\s_-]*order/.test(n))) return 'PBO';
     if (has('CNIC') && (/cnic|(^|[^a-z])nic([^a-z]|$)|id[\s_-]*card|identity/.test(n))) return 'CNIC';
     if (has('AuthorityLetter') && /authori[sz]/.test(n)) return 'AuthorityLetter';
@@ -88,7 +90,7 @@ export async function uploadBookingDocuments(bookingId, items, onProgress) {
 
 export default function BookingDocumentDrop({
     items, onChange, bookingId, onUploaded, onScanBusyChange,
-    types = ['PBO', 'CNIC', 'AuthorityLetter', 'Other'],
+    types = ['PBO', 'CNIC', 'AuthorityLetter', 'VehicleDeliveryAcceptance', 'Other'],
     disabled = false,
 }) {
     const [ownItems, setOwnItems] = useState([]);
@@ -104,7 +106,7 @@ export default function BookingDocumentDrop({
 
     // Free the image previews when the box goes away.
     const latest = useRef(list);
-    latest.current = list;
+    useEffect(() => { latest.current = list; }, [list]);
     useEffect(() => () => {
         for (const it of latest.current) if (it.preview) URL.revokeObjectURL(it.preview);
     }, []);

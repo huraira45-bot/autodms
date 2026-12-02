@@ -1,3 +1,4 @@
+import VehicleFreightSlips from './VehicleFreightSlips';
 /**
  * Sales — Vehicle Inventory admin (per-VIN list).
  *
@@ -188,6 +189,7 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
     const [year, setYear] = useState(item?.ManufactureYear || new Date().getFullYear());
     const [allocType, setAllocType] = useState(item?.AllocationType || 'Booked');
     const [status, setStatus] = useState(item?.Status || 'InTransit');
+    const [freightSlipId,setFreightSlipId]=useState(null);
     const [location, setLocation] = useState(item?.Location || '');
     const [actualMovementAt, setActualMovementAt] = useState('');
     const [bookingSearch, setBookingSearch] = useState('');
@@ -217,6 +219,7 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
                 await axios.put(`${API}/sales/vehicles/${item.VehicleID}`, {
                     Color: color || null, ManufactureYear: Number(year) || null,
                     Status: status, Location: location || null,
+                    ...(movement && status==='AtDealer'?{FreightSlipID:freightSlipId}:{}),
                     ...(movement ? { ActualMovementAt: actualMovementAt } : {}),
                     ...(needsEarlierTransit ? { InTransitAt: earlierTransitAt } : {}),
                 });
@@ -236,7 +239,7 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
         setSearchingBookings(false);
     };
 
-    const ready = variantId && chasis && engine && (!isNew || (actualMovementAt && (allocType === 'OpenAllocation' || bookingId))) && (!movement || (actualMovementAt && (!needsEarlierTransit || earlierTransitAt) && !needsBooking));
+    const ready = variantId && chasis && engine && (!isNew || (actualMovementAt && (allocType === 'OpenAllocation' || bookingId))) && (!movement || (actualMovementAt && (!needsEarlierTransit || earlierTransitAt) && !needsBooking && (status!=='AtDealer'||freightSlipId)));
 
     return (
         <Shell title={isNew ? 'Receive Chassis' : `Edit Vehicle #${item.VehicleID}`} onClose={onClose} width={560}>
@@ -298,6 +301,7 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
                 <input type="datetime-local" required value={earlierTransitAt} onChange={e => setEarlierTransitAt(e.target.value)} style={inputStyle} />
                 <small>This existing transit record has no saved dispatch date. Enter the actual earlier date.</small>
             </Field>}
+            {!isNew&&<VehicleFreightSlips vehicleId={item.VehicleID} onSelect={setFreightSlipId} required={movement&&status==='AtDealer'}/>}
             <Field label="Location"><input value={location} onChange={e => setLocation(e.target.value)} placeholder="Showroom, yard, etc." style={inputStyle} /></Field>
             <Actions onCancel={onClose} onConfirm={save} confirmLabel={isNew ? 'Receive' : 'Save'} busy={busy} disabled={!ready} />
         </Shell>

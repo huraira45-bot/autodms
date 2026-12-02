@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const { sql, getPool } = require('../config/db');
 
-const VALID_DOC_TYPES = new Set(['ProofOfPayment', 'PBO', 'CNIC', 'AuthorityLetter', 'Other']);
+const VALID_DOC_TYPES = new Set(['ProofOfPayment', 'PBO', 'CNIC', 'AuthorityLetter', 'VehicleDeliveryAcceptance', 'Other']);
 
 // GET /api/sales/bookings/:id/documents
 exports.listForBooking = async (req, res) => {
@@ -48,6 +48,7 @@ exports.upload = async (req, res) => {
         if (description.length < 5) { discard(); return res.status(400).json({ error: 'Description is required (min 5 chars).' }); }
         if (!req.file) return res.status(400).json({ error: 'File is required (field name: "file").' });
 
+        if(docType==='VehicleDeliveryAcceptance'&&!req.file.size){discard();return res.status(400).json({error:'Upload a non-empty Vehicle Delivery Acceptance Certificate.'});}
         const pool = await getPool();
         const bkExists = await pool.request().input('id', sql.Int, bookingId)
             .query(`SELECT BookingID FROM dms_SalesBookings WHERE BookingID=@id`);

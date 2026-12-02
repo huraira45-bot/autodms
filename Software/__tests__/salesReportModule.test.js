@@ -20,6 +20,8 @@ vm.runInNewContext(`${source}\nmodule.exports = { getModuleActions, getVisibleMo
 const nav = context.module.exports;
 const routes = [
     ['/booking-register', 'report:booking_register'],
+    ['/gr-report','report:vehicle_gr'],
+    ['/gi-report','report:vehicle_gi'],
     ['/vehicle-deliveries', 'report:booking_register'],
     ['/cancelled-booking-register', 'report:booking_register'],
     ['/customer-balances', 'report:booking_register'],
@@ -44,17 +46,17 @@ const response = () => ({ code: 200, status(code) { this.code = code; return thi
 const guard = route => router.stack.find(layer => layer.route?.path === route).route.stack[0].handle;
 beforeEach(() => jest.clearAllMocks());
 
-test('dedicated module exposes all seventeen reports on the dashboard, sidebar and My Reports', () => {
+test('dedicated module exposes all nineteen reports on the dashboard, sidebar and My Reports', () => {
     const hasModule = key => key === 'sales_reports';
     const reports = nav.getModuleActions('sales-reports', hasModule, no);
-    expect(reports).toHaveLength(17);
-    expect(new Set(reports.map(item => item.path)).size).toBe(17);
+    expect(reports).toHaveLength(19);
+    expect(new Set(reports.map(item => item.path)).size).toBe(19);
     expect(reports.every(item => item.description)).toBe(true);
     expect(nav.getVisibleModuleGroups(hasModule, no)).toEqual(expect.arrayContaining([
         expect.objectContaining({ id: 'sales-reports', label: 'Sale Module Reports', path: '/module/sales-reports' }),
     ]));
     expect(nav.getDashboardForUser(hasModule, no).moduleCards.some(group => group.id === 'sales-reports')).toBe(true);
-    expect(nav.getVisibleReports(hasModule, no).filter(item => item.moduleGroup === 'sales-reports')).toHaveLength(17);
+    expect(nav.getVisibleReports(hasModule, no).filter(item => item.moduleGroup === 'sales-reports')).toHaveLength(19);
     expect(nav.getModuleActions('reports', hasModule, no).some(item => item.path.startsWith('/reports/sales/'))).toBe(false);
 });
 

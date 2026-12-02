@@ -86,6 +86,7 @@ async function updateVehicleReceipt(vehicleId, body, user) {
       )
         fail('The linked booking has changed. Refresh and check its vehicle allocation.');
     }
+    const freightSlipId = movement?.target === 'AtDealer' ? await require('./vehicleFreightSlipService').requireFreightSlip(tx,vehicleId,body.FreightSlipID) : null;
     const request = new sql.Request(tx)
       .input('id', sql.Int, vehicleId)
       .input('emp', sql.Int, user?.employeeId || null)
@@ -125,10 +126,11 @@ async function updateVehicleReceipt(vehicleId, body, user) {
         .input('from', sql.NVarChar(20), movement.from)
         .input('to', sql.NVarChar(20), movement.target)
         .input('actual', sql.DateTime2, movement.actualAt)
+        .input('freight', sql.Int, freightSlipId)
         .input('uid', sql.Int, user?.userId || null)
         .input('actor', sql.NVarChar(100), user?.userName || 'system')
         .query(
-          'INSERT dms_VehicleReceiptEvents(VehicleID,BookingID,FromStage,ToStage,ActualAt,ActorUserID,ActorName) VALUES(@vid,@bid,@from,@to,@actual,@uid,@actor)',
+          'INSERT dms_VehicleReceiptEvents(VehicleID,BookingID,FromStage,ToStage,ActualAt,ActorUserID,ActorName,FreightSlipID) VALUES(@vid,@bid,@from,@to,@actual,@uid,@actor,@freight)',
         );
       if (vehicle.AllocationType === 'OpenAllocation' && movement.target === 'AtDealer')
         await new sql.Request(tx)

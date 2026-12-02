@@ -497,13 +497,13 @@ export default function BookingDetail() {
 
                 {/* Required-doc checklist */}
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-                    {['ProofOfPayment', 'PBO', 'CNIC', 'AuthorityLetter'].map(t => {
+                    {['ProofOfPayment', 'PBO', 'CNIC', 'AuthorityLetter', 'VehicleDeliveryAcceptance'].map(t => {
                         const has = hasDoc(t);
                         // CNIC is always required to allocate (customer KYC).
                         // PBO is CONDITIONAL — it is the order raised with Master
                         // for a specific unit, so an open-allocation vehicle has
                         // none and does not need one (owner 2026-09-11).
-                        const required    = t === 'CNIC';
+                        const required    = t === 'CNIC' || t === 'VehicleDeliveryAcceptance';
                         const conditional = t === 'PBO';
                         const tone = has ? 'ok' : required ? 'bad' : conditional ? 'warn' : 'idle';
                         const sty = {
@@ -521,8 +521,8 @@ export default function BookingDetail() {
                                 background: sty.bg, color: sty.col, border: '1px solid ' + sty.bd,
                                 display: 'flex', alignItems: 'center', gap: 6,
                             }}>
-                                {sty.mark} {t}
-                                {!has && required    && <span style={{ fontSize: '0.7rem' }}>(required for allocation)</span>}
+                                {sty.mark} {t==='VehicleDeliveryAcceptance'?'Vehicle Delivery Acceptance Certificate':t}
+                                {!has && required    && <span style={{ fontSize: '0.7rem' }}>{t==='VehicleDeliveryAcceptance'?'(required for gate pass)':'(required for allocation)'}</span>}
                                 {!has && conditional && <span style={{ fontSize: '0.7rem' }}>(only for booked units)</span>}
                             </div>
                         );
@@ -533,7 +533,7 @@ export default function BookingDetail() {
                     <div style={{ marginBottom: 12 }}>
                         <BookingDocumentDrop
                             bookingId={id}
-                            types={['PBO', 'CNIC', 'AuthorityLetter', 'ProofOfPayment', 'Other']}
+                            types={['PBO', 'CNIC', 'AuthorityLetter', 'ProofOfPayment', 'VehicleDeliveryAcceptance', 'Other']}
                             onUploaded={(results) => {
                                 const ok = results.filter(x => x.ok).length;
                                 if (ok) flash('ok', `${ok} document${ok === 1 ? '' : 's'} uploaded`);
@@ -992,11 +992,11 @@ function UploadDocModal({ bookingId, onClose, onSaved }) {
     const DOC_TYPES = [
         { value: 'PBO', label: 'PBO (Purchase Booking Order)', hint: 'Required for allocation' },
         { value: 'CNIC', label: 'CNIC (Customer ID Card)', hint: 'Required for allocation' },
+        { value:'VehicleDeliveryAcceptance',label:'Vehicle Delivery Acceptance Certificate',hint:'Mandatory before issuing the vehicle gate pass' },
         { value: 'AuthorityLetter', label: 'Authority Letter', hint: 'For corporate bookings' },
         { value: 'ProofOfPayment', label: 'Proof of Payment', hint: 'Tip: prefer attaching via the Payment form so it links to the payment row' },
         { value: 'Other', label: 'Other', hint: 'Any other supporting document' },
     ];
-
     const save = async () => {
         if (!file) { setErr('File is required.'); return; }
         if (description.trim().length < 5) { setErr('Description is required (min 5 chars).'); return; }

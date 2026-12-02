@@ -35,6 +35,7 @@ const rec = require('../controllers/salesRecoveryController');
 const hier = require('../controllers/salesHierarchyController');
 const coa  = require('../controllers/partyCoaLinkController');
 const doc = require('../controllers/salesDocumentController');
+const freight = require('../controllers/vehicleFreightSlipController');
 const iq  = require('../controllers/salesInquiryController');
 const { uploadSalesDoc } = require('../middleware/salesUpload');
 
@@ -91,6 +92,9 @@ router.delete('/variants/:id',     requireAny('sales_admin_settings'), cat.delet
 // Vehicles
 router.get(   '/vehicles',         requireAny(...SALES_READERS),       cat.listVehicles);
 router.get('/vehicles/booking-options', requireAny('sales_admin_settings','sales_master_settlement'), cat.receiptBookingOptions);
+router.get('/vehicles/:id/freight-slips', requireAny(...SALES_READERS), freight.list);
+router.post('/vehicles/:id/freight-slips', requireAny('sales_admin_settings','sales_master_settlement'), withUploadErrors(uploadSalesDoc.single('file')), freight.upload);
+router.get('/vehicles/:id/freight-slips/:slipId/download', requireAnyAccess(...SALES_READERS,'report:vehicle_gi'), freight.download);
 router.get(   '/vehicles/:id',     requireAny(...SALES_READERS),       cat.getVehicle);
 router.post(  '/vehicles',         requireAny('sales_admin_settings', 'sales_master_settlement'), cat.createVehicle);
 router.put(   '/vehicles/:id',     requireAny('sales_admin_settings', 'sales_master_settlement'), cat.updateVehicle);
