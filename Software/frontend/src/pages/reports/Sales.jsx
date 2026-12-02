@@ -141,6 +141,7 @@ export function VehicleInventory() {
                         <table className="vehicle-inventory-table" style={tableStyle}>
                             <colgroup>
                                 {['chassis', 'brand', 'model', 'variant', 'color', 'status', 'stock-type', 'date', 'date', 'date', 'price', 'days'].map((name, index) => <col key={index} className={`inventory-col-${name}`} />)}
+                                <col className="inventory-col-remarks inventory-print-only" />
                             </colgroup>
                             <thead>
                                 <tr style={trHeader}>
@@ -150,10 +151,11 @@ export function VehicleInventory() {
                                     <TH>In Transit Date</TH><TH>At Dealership Date</TH><TH>Delivered Date</TH>
                                     <TH align="right">Std Price</TH>
                                     <TH align="right">Days in Stock</TH>
+                                    <th className="inventory-print-only">Remarks</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {data.rows.length === 0 && <Empty cols={12}>No vehicles match these filters.</Empty>}
+                                {data.rows.length === 0 && <Empty cols={13}>No vehicles match these filters.</Empty>}
                                 {data.rows.map(r => (
                                     <tr key={r.ChasisNo} style={trBody}>
                                         <TD mono>{r.ChasisNo}</TD>
@@ -167,6 +169,7 @@ export function VehicleInventory() {
                                         <TD align="right" mono color={r.DaysInStock > 60 ? '#b91c1c' : '#475569'}>
                                             {r.DaysInStock ?? '—'}
                                         </TD>
+                                        <td className="inventory-print-only inventory-remarks-cell"><div className="inventory-remarks-space" /></td>
                                     </tr>
                                 ))}
                             </tbody>

@@ -1,4 +1,5 @@
 /* Only the vehicle inventory table uses these A4 landscape proportions. */
+.inventory-print-only { display: none; }
 @media print {
   body.print-landscape .vehicle-inventory-print {
     width: 100% !important;
@@ -15,16 +16,21 @@
     font-size: 7.5pt !important;
     line-height: 1.2 !important;
   }
-  .vehicle-inventory-table .inventory-col-chassis { width: 14%; }
+  .vehicle-inventory-table .inventory-col-chassis { width: 13%; }
   .vehicle-inventory-table .inventory-col-brand { width: 5%; }
-  .vehicle-inventory-table .inventory-col-model { width: 7%; }
-  .vehicle-inventory-table .inventory-col-variant { width: 15%; }
+  .vehicle-inventory-table .inventory-col-model { width: 6%; }
+  .vehicle-inventory-table .inventory-col-variant { width: 12%; }
   .vehicle-inventory-table .inventory-col-color { width: 7%; }
-  .vehicle-inventory-table .inventory-col-status { width: 8%; }
-  .vehicle-inventory-table .inventory-col-stock-type { width: 7%; }
-  .vehicle-inventory-table .inventory-col-date { width: 8%; }
+  .vehicle-inventory-table .inventory-col-status { width: 7%; }
+  .vehicle-inventory-table .inventory-col-stock-type { width: 6%; }
+  .vehicle-inventory-table .inventory-col-date { width: 7%; }
   .vehicle-inventory-table .inventory-col-price { width: 8%; }
   .vehicle-inventory-table .inventory-col-days { width: 5%; }
+  .vehicle-inventory-table .inventory-col-remarks { width: 10%; }
+  body.print-landscape .vehicle-inventory-table .inventory-print-only { display: table-cell !important; }
+  body.print-landscape .vehicle-inventory-table col.inventory-print-only { display: table-column !important; }
+  .vehicle-inventory-table .inventory-remarks-space { min-height: 22pt; border-bottom: 0.5pt dotted #94a3b8; }
+
   body.print-landscape .vehicle-inventory-print .vehicle-inventory-table th,
   body.print-landscape .vehicle-inventory-print .vehicle-inventory-table td {
     padding: 2pt !important;
