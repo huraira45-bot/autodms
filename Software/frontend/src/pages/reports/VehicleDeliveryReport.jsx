@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Truck } from 'lucide-react';
 import ReportShell, { TH, TD, fmtInt } from './ReportShell';
@@ -10,11 +10,6 @@ const today = () =>
     month: '2-digit',
     day: '2-digit',
   }).format(new Date());
-const scopeLabel = {
-  regular: 'Actual deliveries - regular bookings',
-  historical: 'Historical delivery records',
-  all: 'All delivery records',
-};
 const csv = (value) => (/^[=+\-@\t\r]/.test(String(value || '')) ? "'" + value : (value ?? ''));
 function Controls({ params, updateParam }) {
   const [search, setSearch] = useState(params.search || '');
@@ -55,20 +50,6 @@ function Controls({ params, updateParam }) {
           />
         </label>
       )}
-      <label>
-        Records{' '}
-        <select
-          aria-label="Delivery records"
-          value={params.history}
-          onChange={(e) => updateParam('history', e.target.value)}
-        >
-          {Object.entries(scopeLabel).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -111,13 +92,12 @@ export default function VehicleDeliveryReport() {
       title="Vehicle Deliveries - Daily & Monthly"
       icon={Truck}
       endpoint="sales/vehicle-deliveries"
-      subtitle="Cars delivered by recorded delivery / gate-pass date. Allocation alone is not a delivery."
-      defaultParams={{ mode: 'month', month: date.slice(0, 7), day: date, history: 'regular' }}
+      subtitle="All bookings with an issued vehicle gate pass, counted by its issue date."
+      defaultParams={{ mode: 'month', month: date.slice(0, 7), day: date }}
       controls={(props) => <Controls {...props} />}
       printFilterSummary={(p) =>
         [
           p.mode === 'day' ? `Delivery date: ${p.day}` : `Delivery month: ${p.month}`,
-          scopeLabel[p.history],
           p.search && `Search: ${p.search}`,
         ]
           .filter(Boolean)
@@ -140,7 +120,6 @@ export default function VehicleDeliveryReport() {
           'Gate pass',
           'Salesperson',
           'Booking status',
-          'Record type',
         ],
         rows: data.rows.map((r) =>
           [
@@ -158,7 +137,6 @@ export default function VehicleDeliveryReport() {
             r.GatePassNo,
             r.SalespersonName,
             r.Status,
-            r.IsHistorical || r.IsExtremeHistorical ? 'Historical' : 'Regular',
           ].map(csv),
         ),
       })}
@@ -177,19 +155,11 @@ export default function VehicleDeliveryReport() {
                 {data.from !== data.through ? ` to ${data.through}` : ''}
               </strong>
             </div>
-            <div>
-              <span>Regular bookings</span>
-              <strong>{fmtInt(data.regular)}</strong>
-            </div>
-            <div>
-              <span>Historical records</span>
-              <strong>{fmtInt(data.historical)}</strong>
-            </div>
           </div>
           <p className="hint">
-            Each booking is counted once, even if its gate pass was printed more than once.
-            Cancelled bookings with retained delivery history are included. Reopened deliveries are
-            excluded until delivered again.
+            All booking types are included. Each booking is counted once by its first active vehicle
+            gate pass, even if the pass was printed more than once. Cancelled bookings with retained
+            delivery history are included. Reopened deliveries are excluded until delivered again.
           </p>
           <div className="delivery-breakdowns">
             <div className="card">
@@ -273,7 +243,7 @@ export default function VehicleDeliveryReport() {
                     'Model / variant',
                     'Chassis / engine',
                     'Gate pass',
-                    'Salesperson / record',
+                    'Salesperson / status',
                   ].map((h) => (
                     <TH key={h}>{h}</TH>
                   ))}
@@ -309,10 +279,7 @@ export default function VehicleDeliveryReport() {
                     <TD>
                       {r.SalespersonName}
                       <br />
-                      <small>
-                        {r.IsHistorical || r.IsExtremeHistorical ? 'Historical' : 'Regular'} |{' '}
-                        {r.Status}
-                      </small>
+                      <small>{r.Status}</small>
                     </TD>
                   </tr>
                 ))}

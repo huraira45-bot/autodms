@@ -21,7 +21,7 @@ test('month uses delivery-month boundaries rather than booking date', () => {
   const f = month();
   expect(f.from.toISOString()).toBe('2026-12-01T00:00:00.000Z');
   expect(f.until.toISOString()).toBe('2027-01-01T00:00:00.000Z');
-  expect(f.history).toBe('regular');
+  expect(f).not.toHaveProperty('history');
 });
 test('single-day filter is inclusive of that day and exclusive of the next', () => {
   const f = service.filters({ mode: 'day', day: '2026-12-02' });
@@ -41,7 +41,7 @@ test.each([
   { mode: 'day', day: '' },
   { month: '2026-13' },
   { month: '2026-12-01' },
-  { history: 'x' },
+  { mode: 'day', day: ['2026-12-01'] },
   { month: '1000-01' },
   { search: 'x'.repeat(151) },
 ])('invalid filter rejected before SQL: %p', async (query) => {
@@ -72,7 +72,7 @@ test('daily and variant totals reconcile with the delivered booking rows', () =>
     ],
     month(),
   );
-  expect(report).toMatchObject({ total: 3, regular: 1, historical: 2 });
+  expect(report.total).toBe(3);
   expect(report.daily.find((d) => d.date === '2026-12-02').delivered).toBe(2);
   expect(report.variants[0]).toMatchObject({ VariantName: 'Plus', Delivered: 2 });
   expect(report.daily.reduce((s, d) => s + d.delivered, 0)).toBe(report.total);
@@ -80,26 +80,30 @@ test('daily and variant totals reconcile with the delivered booking rows', () =>
 });
 test('query counts delivery evidence rather than allocation or booking date', () => {
   const q = service.reportQuery(month());
-  expect(q).toContain('dates.DeliveryAt>=@from AND dates.DeliveryAt<@until');
-  expect(q).toContain('COALESCE(b.DeliveredAt,b.GatePassIssuedAt,pass.IssuedAt');
+  expect(q).toContain('pass.IssuedAt>=@from AND pass.IssuedAt<@until');
+  expect(q).not.toContain('b.DeliveredAt');
+  expect(q).not.toContain('veh.SoldDeliveredAt');
+  expect(q).toContain('CROSS APPLY(SELECT TOP(1)');
   expect(q).toContain('SELECT TOP(1) gp.GatePassNo');
   expect(q).toContain('gp.RevokedAt IS NULL');
   expect(q).not.toContain('b.BookingDate');
   expect(q).not.toContain("b.Status<>'Cancelled'");
 });
-test('actual deliveries exclude both historical types and reopened deliveries', () => {
+test('all booking types are counted, excluding invalidated delivery attempts', () => {
   const q = service.reportQuery(month());
-  expect(q).toContain('AND NOT (ISNULL(b.IsHistorical,0)=1 OR ISNULL(b.IsExtremeHistorical,0)=1)');
+  expect(q).not.toContain('IsHistorical');
+  expect(q).not.toContain('IsExtremeHistorical');
   expect(q).toContain('reopened.CompletedAtUtc IS NOT NULL');
   expect(q).toContain('DATEADD(hour,5,reopened.CompletedAtUtc)');
 });
-test('historical and all-record filters are explicit', () => {
-  const hist = service.reportQuery(service.filters({ month: '2026-12', history: 'historical' }));
-  const all = service.reportQuery(service.filters({ month: '2026-12', history: 'all' }));
-  expect(hist).toContain('AND (ISNULL(b.IsHistorical,0)=1 OR ISNULL(b.IsExtremeHistorical,0)=1)');
-  expect(all).not.toContain('AND NOT (ISNULL(b.IsHistorical');
-  expect(all).not.toContain('AND (ISNULL(b.IsHistorical');
+test('old cached history filters cannot exclude issued-gate-pass deliveries', () => {
+  const regular = service.filters({ month: '2026-12', history: 'regular' });
+  const historical = service.filters({ month: '2026-12', history: 'historical' });
+  expect(regular).toEqual(historical);
+  expect(regular).not.toHaveProperty('history');
+  expect(service.reportQuery()).toContain('ORDER BY gp.IssuedAt ASC,gp.GatePassID ASC');
 });
+
 test('search text is bound and LIKE wildcards are escaped', async () => {
   const parameters = {};
   let query;
