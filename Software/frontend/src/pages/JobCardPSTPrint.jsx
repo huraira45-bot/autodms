@@ -1,3 +1,4 @@
+import AppointmentBadge from '../components/AppointmentBadge';
 /**
  * Job Card — PST Invoice print (owner ask 2026-07-05).
  *
@@ -55,6 +56,7 @@ export default function JobCardPSTPrint() {
 
     return (
         <div className="tax-invoice">
+            <AppointmentBadge appointment={d.Appointment} />
             <div className="head">
                 <div className="head-biz"><PrintBusinessHeader showOnScreen /></div>
                 <div className="head-title">PST<br/>INVOICE</div>

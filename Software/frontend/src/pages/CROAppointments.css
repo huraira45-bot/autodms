@@ -1,0 +1,164 @@
+.cro-appointments h2,
+.cro-appointments h3 {
+  margin: 0 0 8px;
+}
+.cro-appointments .card {
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.cro-appointment-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cro-appointments label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.cro-appointments input,
+.cro-appointments select,
+.cro-appointments textarea {
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  padding: 9px;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+}
+.cro-appointments input[readonly] {
+  background: #f1f5f9;
+}
+.cro-appt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.cro-appointments .cro-appt-check {
+  flex-direction: row;
+  align-items: center;
+}
+.cro-appt-check input {
+  width: auto;
+}
+.cro-appt-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+.cro-appt-error {
+  padding: 12px;
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+.cro-appt-notice {
+  padding: 10px;
+  background: #eff6ff;
+  color: #1e40af;
+}
+.cro-appt-matches {
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid #cbd5e1;
+}
+.cro-appt-matches button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px;
+  border: 0;
+  border-bottom: 1px solid #e2e8f0;
+  background: white;
+  cursor: pointer;
+}
+.cro-appt-matches button:hover {
+  background: #eff6ff;
+}
+.cro-appt-table {
+  overflow-x: auto;
+}
+.cro-appt-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.cro-appt-table th,
+.cro-appt-table td {
+  padding: 9px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.cro-appt-table th {
+  background: #f1f5f9;
+}
+.cro-appt-table .cro-appt-money {
+  text-align: right;
+  white-space: nowrap;
+}
+.cro-appt-table button {
+  margin: 3px;
+  padding: 5px 8px;
+}
+.cro-appointments p {
+  font-size: 13px;
+  color: #475569;
+}
+@media print {
+  .cro-appointments {
+    background: #fff !important;
+    page: landscape;
+  }
+  .cro-appointments .no-print {
+    display: none !important;
+  }
+  .cro-appointments .card {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .cro-appt-table {
+    overflow: visible;
+  }
+  .cro-appt-table table {
+    table-layout: fixed;
+    font-size: 9pt;
+  }
+  .cro-appt-table th,
+  .cro-appt-table td {
+    padding: 5px;
+  }
+  .cro-appt-table th:nth-child(1) {
+    width: 12%;
+  }
+  .cro-appt-table th:nth-child(2) {
+    width: 23%;
+  }
+  .cro-appt-table th:nth-child(3) {
+    width: 19%;
+  }
+  .cro-appt-table th:nth-child(4) {
+    width: 22%;
+  }
+  .cro-appt-table th:nth-child(5) {
+    width: 13%;
+  }
+  .cro-appt-table th:nth-child(6) {
+    width: 11%;
+  }
+  .cro-appt-table tr {
+    break-inside: avoid;
+  }
+  .cro-appt-table thead {
+    display: table-header-group;
+  }
+  .cro-appointments p {
+    font-size: 9pt;
+  }
+}

@@ -25,6 +25,10 @@ export async function printGatePass(gp) {
     // Profile — no hard-coded company details on the Gate Pass. Fetch
     // profile before writing the popup HTML.
     const profile = await getBusinessProfile();
+    const appointment = gp.Appointment || (gp.AppointmentID ? gp : null);
+    const escapeAppointment = value => String(value || '').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const appointmentHtml = appointment ? `<div class="reason">APPOINTMENT CUSTOMER - APT-${escapeAppointment(appointment.AppointmentID)} | ${escapeAppointment(appointment.VisitDate || String(appointment.AppointmentDate).slice(0,10))} ${escapeAppointment(appointment.ArrivalTime)}</div>` : '';
+
     // Owner ask 2026-07-02: A5 portrait (half of A4) so the slip fits
     // a receipt-sized printout. Two-column grid keeps every field but
     // packs it into the narrower page.
@@ -57,6 +61,7 @@ export async function printGatePass(gp) {
             .sig div{flex:1;border-top:1px solid #475569;text-align:center;padding-top:4px;font-size:8pt;color:#475569;}
         </style></head><body>
         ${headerHtml}
+        ${appointmentHtml}
 
         <div class="grid">
             <div class="cell"><span class="lbl">RO / Doc #</span><span class="val">${ro}</span></div>

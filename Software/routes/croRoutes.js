@@ -1,5 +1,15 @@
 const express = require('express');
 const router = express.Router();
+const appointments = require('../controllers/croAppointmentController');
+const { requireAnyAccess } = require('../middleware/permissions');
+const appointmentRead = requireAnyAccess('cro_appointments','cro_workspace','cro_admin','cro_reports');
+const appointmentWrite = requireAnyAccess('cro_appointments','cro_workspace','cro_admin');
+router.get('/appointments/options', appointmentRead, appointments.options);
+router.get('/appointments/customers', appointmentWrite, appointments.search);
+router.get('/appointments', appointmentRead, appointments.list);
+router.post('/appointments', appointmentWrite, appointments.create);
+router.patch('/appointments/:id/status', appointmentWrite, appointments.changeStatus);
+
 const comp = require('../controllers/croComplaintController');
 const att  = require('../controllers/croAttachmentController');
 const notif = require('../controllers/croNotificationController');

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const wc = require('../controllers/workshopController');
+const appointments = require('../controllers/croAppointmentController');
 const { requirePerm, requireAccess, requireAnyAccess } = require('../middleware/permissions');
 const si = require('../controllers/serviceIntakeController');
 const qc = require('../controllers/qcInspectionController');
@@ -33,6 +34,7 @@ router.post(  '/order-types',               requirePerm('workshop_settings', 'in
 router.delete('/order-types/:id',           requirePerm('workshop_settings', 'delete'),  wc.deleteOrderType);
 
 // ── Job Cards (workshop_jobs) ──────────────────────────────────────────────
+router.get('/appointment-match', requireAnyAccess('workshop_jobs:view','workshop_jobs:insert','workshop_tablet'), appointments.match);
 router.get(   '/job-cards',                 requirePerm('workshop_jobs', 'view'),        wc.getJobCards);
 router.get(   '/job-cards/counts',          requirePerm('workshop_jobs', 'view'),        wc.getJobCardCounts);
 router.get(   '/vehicle-history',           requirePerm('workshop_jobs', 'view'),        wc.getVehicleHistory);

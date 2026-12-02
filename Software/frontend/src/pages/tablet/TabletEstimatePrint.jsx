@@ -1,3 +1,4 @@
+import AppointmentBadge from '../../components/AppointmentBadge';
 /**
  * Estimate print — service tablet app, Phase 1 (plan 2026-09-14).
  * A4 portrait: letterhead, customer and vehicle, jobs with PST, parts with
@@ -126,6 +127,7 @@ export default function TabletEstimatePrint() {
             <style>{CSS}</style>
             {toolbar}
             <div className="est-sheet">
+                <AppointmentBadge appointment={e.Appointment} />
                 {e.Status === 'Cancelled' && <div className="est-void">CANCELLED</div>}
 
                 {/* businessHeaderHtml escapes every value it inserts. */}

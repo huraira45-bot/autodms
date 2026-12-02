@@ -1,3 +1,4 @@
+import AppointmentBadge from '../components/AppointmentBadge';
 /**
  * The QC Inspection Checksheet on paper.
  *
@@ -67,6 +68,7 @@ export default function QCChecksheetPrint({ apiBase = '/api/workshop' }) {
         <div className="qc-wrap">
             <style>{CSS}</style>
             <PrintBusinessHeader />
+            <AppointmentBadge appointment={sheet.Appointment} />
 
             <div className="qc-title">QC INSPECTION CHECKSHEET</div>
             <div className="qc-sub">To be completed before the vehicle is handed back to the customer.</div>

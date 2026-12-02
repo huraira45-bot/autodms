@@ -1075,6 +1075,7 @@ export default function CROReports() {
                 </div>
             </div>
 
+            <div className="card no-print"><Link to="/cro/appointment-reports">Appointment Arrivals &amp; Revenue - view daily arrivals and business from appointment job cards</Link></div>
             <OpenDashboard />
             <AgedSLABreach />
             <ResolutionTimeByDept />

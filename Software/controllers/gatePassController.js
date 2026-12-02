@@ -160,6 +160,7 @@ exports.list = async (req, res) => {
                        -- JOBCARD enrichment (owner ask 2026-07-02 — print
                        -- carries RO#, cust cell, biz unit, time-in, colour,
                        -- pay mode with party, and advisor)
+                       a.AppointmentID,a.ArrivalTime,CONVERT(char(10),a.AppointmentDate,23) AS AppointmentDate,
                        j.JobCardNo         AS RONumber,
                        j.EntryUserDateTime AS TimeIn,
                        j.VehicleColor      AS VehicleColour,
@@ -171,6 +172,7 @@ exports.list = async (req, res) => {
                        s.InvoiceNo         AS InvoiceNo
                 FROM dms_GatePasses g
                 LEFT JOIN Addata_JobCardInfo j    ON g.DocType='JOBCARD'    AND j.JobCardId = g.DocID
+                LEFT JOIN dms_CRO_Appointments a ON a.JobCardID=j.JobCardId
                 LEFT JOIN gen_JobCardType   t     ON t.JobCardTypeId = j.JobTypeId
                 LEFT JOIN addata_CustomerInfo cu  ON cu.ProfileID = j.EndUserID
                 LEFT JOIN gen_PartiesInfo    p    ON p.PartyID   = j.PartyID
@@ -196,7 +198,9 @@ exports.getOne = async (req, res) => {
             .input('id', sql.Int, parseInt(req.params.id))
             .query(`SELECT * FROM dms_GatePasses WHERE GatePassID=@id`);
         if (!r.recordset.length) return res.status(404).json({ error: 'Gate pass not found.' });
-        res.json(r.recordset[0]);
+        const row=r.recordset[0];
+        if(row.DocType==='JOBCARD')row.Appointment=await require('../services/croAppointmentService').forJob(pool,row.DocID);
+        res.json(row);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }

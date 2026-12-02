@@ -1,3 +1,4 @@
+import CROAppointments from './pages/CROAppointments';
 import React, { useState, Children } from 'react';
 import axios from 'axios';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation, matchPath } from 'react-router-dom';
@@ -720,6 +721,9 @@ function LegacySidebar() {
                     complaints. Label flips to "My Complaints" for that role
                     (matches the page title) — CRO desk still sees the full
                     "CRO Workspace" label. */}
+                {['cro_appointments','cro_workspace','cro_admin','cro_reports'].some(key=>hasPermission(key)) && (
+                    <NavLink to="/cro/appointments" className={({isActive})=>isActive?'erp-nav-item active':'erp-nav-item'}><Headphones size={20}/> CRO Appointments</NavLink>
+                )}
                 {(hasModule('cro_workspace') || hasModule('cro_admin') || hasModule('cro_dept_responder')) && (
                     <NavLink to="/cro/workspace" className={({ isActive }) => isActive ? 'erp-nav-item active' : 'erp-nav-item'}>
                         <Headphones size={20} />
@@ -1348,6 +1352,8 @@ function AppShell() {
                     <Route path="/crd/follow-ups" element={
                         <ProtectedRoute moduleKey="crd_followups"><CRDFollowUps /></ProtectedRoute>
                     } />
+                    <Route path="/cro/appointments" element={<ProtectedRoute anyModules={['cro_appointments','cro_workspace','cro_admin','cro_reports']}><CROAppointments /></ProtectedRoute>} />
+                    <Route path="/cro/appointment-reports" element={<ProtectedRoute anyModules={['cro_appointments','cro_workspace','cro_admin','cro_reports']}><CROAppointments reportOnly /></ProtectedRoute>} />
                     <Route path="/cro/workspace" element={
                         <ProtectedRoute anyModules={['cro_workspace', 'cro_admin', 'cro_dept_responder']}><CROWorkspace /></ProtectedRoute>
                     } />

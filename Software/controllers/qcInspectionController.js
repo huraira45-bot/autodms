@@ -142,6 +142,7 @@ const loadInspection = async (pool, inspectionId) => {
     const checked = results.filter(r => r.Confirmed !== null).length;
     return {
         ...head,
+        Appointment: await require('../services/croAppointmentService').forJob(pool,head.JobCardID),
         Results: results,
         Progress: {
             total: results.length,

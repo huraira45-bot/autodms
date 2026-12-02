@@ -111,6 +111,8 @@ export const NAV_ITEMS = [
     { id: 'f-banks',     moduleGroup: 'finance', label: 'Bank Accounts',          path: '/accounting/bank-accounts',icon: Landmark,    moduleKey: 'accounting_setup',  description: 'Registered bank accounts.', keywords: 'bank' },
     { id: 'f-biz-prof',  moduleGroup: 'finance', label: 'Business Profile',       path: '/settings/business-profile', icon: SettingsIcon, moduleKey: 'settings_business_profile', description: 'Legal name, NTN, letterhead.', keywords: 'company' },
 
+    { id:'cro-appointments',moduleGroup:'crm',label:'CRO Appointments',path:'/cro/appointments',icon:Bell,anyPermissions:['cro_appointments','cro_workspace','cro_admin'],description:'Book workshop visits by customer, vehicle, department and campaign.',keywords:'appointment arrival schedule' },
+    { id:'cro-appointment-report',moduleGroup:'crm',label:'Appointment Arrivals & Revenue',path:'/cro/appointment-reports',icon:LineChart,anyPermissions:['cro_appointments','cro_workspace','cro_admin','cro_reports'],description:'Daily customer arrivals and finalized job-card revenue.',keywords:'appointment revenue report' },
     // ── CRM / CRO ────────────────────────────────────────────
     { id: 'crm-fu',      moduleGroup: 'crm', label: 'CRD Follow-Ups',           path: '/crd/follow-ups',       icon: Bell,           moduleKey: 'crd_followups',    description: 'Post-JC customer follow-up queue.', keywords: 'callback', priority: 8, isQueue: true },
     { id: 'crm-ws',      moduleGroup: 'crm', label: 'CRO Workspace',            path: '/cro/workspace',        icon: MessageSquare,  moduleKey: 'cro_workspace',    description: 'Complaint intake + assignment.', keywords: 'complaint', priority: 9, isQueue: true },

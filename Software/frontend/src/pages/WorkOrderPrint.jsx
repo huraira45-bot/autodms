@@ -1,3 +1,4 @@
+import AppointmentBadge from '../components/AppointmentBadge';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
@@ -112,6 +113,7 @@ export default function WorkOrderPrint({ apiBase = '/api/workshop/job-cards' }) 
 
     return (
         <div className="wo-print" style={{ position: 'relative' }}>
+            <AppointmentBadge appointment={jc.Appointment} />
             {/* DRAFT watermark — printing a non-finalized JC (work-order slip
                 handed to the customer at the counter) is allowed, but the
                 page carries a diagonal DRAFT stamp so it's never mistaken

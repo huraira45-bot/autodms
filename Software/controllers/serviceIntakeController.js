@@ -1,3 +1,4 @@
+const appointments = require('../services/croAppointmentService');
 /**
  * Service tablet app — backend.
  * Plan: C:\Users\ServerDeskop\.claude\plans\do-you-have-database-glowing-crayon.md
@@ -457,6 +458,10 @@ async function loadEstimate(pool, id) {
         LEFT   JOIN GLChartOFAccount  bnk ON bnk.GLCAID      = e.PaymentBankID
         WHERE  e.EstimateID = @id`);
     if (!head.recordset.length) return null;
+    const visit = head.recordset[0];
+    visit.Appointment = visit.JobCardID ? await appointments.forJob(pool,visit.JobCardID)
+        : await appointments.findMatch(pool,{...visit,ReceiptDate:visit.CreatedAt});
+
 
     // One query at a time, not Promise.all: this also runs inside the
     // signature transaction, which takes a single request at a time.
@@ -904,6 +909,9 @@ const labourItemsFor = (est, bayName) => est.Lines
 
 const jobCardBodyFor = (est, { jobCode, promised, signerName, vehicleColor, user, bayName }) => ({
     jobCode,
+    // The estimate is opened at the vehicle; preserve that wall-clock arrival
+    // for date-specific CRO appointment matching, including around midnight.
+    ReceiptDate: est.CreatedAt,
     DMSJobCardNo: null,
     JobTypeId: est.JobTypeId,
     OrderTypeId: null,

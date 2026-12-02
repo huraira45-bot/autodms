@@ -1,3 +1,4 @@
+import AppointmentBadge from '../components/AppointmentBadge';
 /**
  * Job Card — GST Invoice print (owner ask 2026-07-05).
  *
@@ -43,6 +44,7 @@ export default function JobCardGSTPrint() {
 
     return (
         <div className="tax-invoice">
+            <AppointmentBadge appointment={d.Appointment} />
             {/* Two-column header: business band left, big INVOICE title right */}
             <div className="head">
                 <div className="head-biz"><PrintBusinessHeader showOnScreen /></div>

@@ -277,6 +277,7 @@ async function createJobCardInTx(transaction, body, user, pstRate) {
         }
     }
 
+    await require('./croAppointmentService').linkJob(transaction, newId);
     return { JobCardId: newId, JobCardNo: generatedRoNumber };
 }
 

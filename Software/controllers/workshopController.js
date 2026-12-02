@@ -1,3 +1,4 @@
+const appointments = require('../services/croAppointmentService');
 const { sql, getPool } = require('../config/db');
 const { technicianNameSql } = require('../services/workshopPerformanceService');
 const { nextVoucherNo } = require('../utils/voucherNumbering');
@@ -913,6 +914,7 @@ exports.getJobCardInvoiceData = async (req, res) => {
 
         res.json({
             JobCardId:       jc.JobCardId,
+            Appointment:     await appointments.forJob(pool, id),
             InvoiceNo:       jc.jobCode || jc.JobCardNo || '',
             IsFinalized:     !!jc.IsFinalized,
             FinalizedAt:     jc.FinalizedAt,
@@ -1041,6 +1043,7 @@ exports.getJobCardById = async (req, res) => {
 
         res.json({
             ...jc.recordset[0],
+            Appointment: await appointments.forJob(pool, Number(req.params.id)),
             Signatures: signatures.recordset,
             Media: media.recordset,
             Estimates: estimates.recordset,
@@ -1242,6 +1245,7 @@ exports.saveJobCard = async (req, res) => {
                     }
                 }
 
+                await appointments.linkJob(transaction, Number(JobCardId));
                 await transaction.commit();
                 pool.request()
                     .input('jcId', sql.Int, JobCardId)

@@ -1,3 +1,4 @@
+import AppointmentBadge from '../../components/AppointmentBadge';
 /**
  * One job card opened on the tablet — service tablet app, Phase 4
  * (plan 2026-09-14).
@@ -54,9 +55,9 @@ export default function TabletJobCard() {
     }, [id]);
 
     useEffect(() => {
-        load();
+        const initial = setTimeout(load, 0);
         const t = setInterval(load, 20000);
-        return () => clearInterval(t);
+        return () => { clearTimeout(initial); clearInterval(t); };
     }, [load]);
 
     useServiceEvents(localStorage.getItem('dms_token'), {
@@ -130,6 +131,7 @@ export default function TabletJobCard() {
 
     return (
         <div style={{ ...S.body, paddingBottom: 40 }}>
+            <AppointmentBadge appointment={jc.Appointment} />
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
                 <Link to="/tablet/job-cards" style={{ ...S.btnGhost, minHeight: 44, padding: '0 14px', textDecoration: 'none' }}>
                     <ChevronLeft size={20} /> Job cards

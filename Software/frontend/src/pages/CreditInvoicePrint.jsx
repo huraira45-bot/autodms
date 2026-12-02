@@ -1,3 +1,4 @@
+import AppointmentBadge from '../components/AppointmentBadge';
 /**
  * Credit Invoice — auto-print view for a finalized Job Card.
  * Layout mirrors the "credit invoice" sample the owner supplied 2026-07-02
@@ -168,6 +169,7 @@ export default function CreditInvoicePrint() {
 
     return (
         <div className="ci">
+            <AppointmentBadge appointment={jc.Appointment} />
 
             <div className="no-print" style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginBottom:16}}>
                 <button className="btn" type="button" onClick={()=>window.print()} disabled={!!exportBusy}>Print Invoice</button>

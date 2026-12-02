@@ -1,3 +1,4 @@
+import AppointmentBadge from '../components/AppointmentBadge';
 /**
  * Job Card — Issue Spares With Depreciation print.
  * Matches C:\Users\ServerDeskop\Desktop\dep.pdf (owner ask 2026-07-05).
@@ -70,6 +71,7 @@ export default function JobCardDepreciationPrint() {
 
     return (
         <div className="jc-dep-print">
+            <AppointmentBadge appointment={jc.Appointment} />
             {/* Top band — business header left, print + date-in stack right. */}
             <div className="top">
                 <div className="top-biz"><PrintBusinessHeader showOnScreen /></div>

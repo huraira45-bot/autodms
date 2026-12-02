@@ -1,3 +1,4 @@
+import AppointmentPreview from '../components/AppointmentPreview';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -60,6 +61,8 @@ export default function JobCardForm() {
   const { notify, confirm } = useFeedback();
   const isEdit = !!id && id !== 'new';
 
+  const [appointment, setAppointment] = useState(null);
+  const [elevation, setElevation] = useState(null);   // APPROVED raise for this JC, or null
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('General');
@@ -220,9 +223,11 @@ export default function JobCardForm() {
           if (!isEdit) setAccessories(accRes.data.map(a => ({ ...a, IsChecked: false, Qty: 0 })));
         } catch (e) { console.error('accessories load failed:', e.message); }
 
+        if (!isEdit) setAppointment(null);
         if (isEdit) {
           const jcRes = await axios.get(`${API}/job-cards/${id}`);
           const jc = jcRes.data;
+          setAppointment(jc.Appointment || null);
           // Present only on a job card that was authorised on the tablet;
           // a desk job card has neither, and the panel then draws nothing.
           setSignatures(jc.Signatures || []);
@@ -301,7 +306,7 @@ export default function JobCardForm() {
             if (Array.isArray(insRes.data?.payments)) setInsPayments(insRes.data.payments);
             if (insRes.data?.totals) setInsTotals(insRes.data.totals);
           }).catch(() => {});
-          if (jc.VOCRemarks) { try { setVocChecks(JSON.parse(jc.VOCRemarks)); } catch (e) {} }
+          if (jc.VOCRemarks) { try { setVocChecks(JSON.parse(jc.VOCRemarks)); } catch { /* Older VOC remarks may be plain text. */ } }
           setIsFinalized(!!jc.IsFinalized);
           setCreatedById(jc.CreatedBy || null);
           setCreatedByName(jc.CreatedByName || '');
@@ -337,7 +342,7 @@ export default function JobCardForm() {
       // perf fix). Older callers received a bare array — tolerate both.
       const rows = Array.isArray(res.data) ? res.data : (res.data?.rows || []);
       setCustomers(rows);
-    } catch {}
+    } catch { /* Keep the existing customer selection if search fails. */ }
   }, []);
 
   const selectCustomer = async (c) => {
@@ -351,7 +356,7 @@ export default function JobCardForm() {
         const v = res.data[0];
         setForm(p => ({ ...p, VehicleRegNo: v.RegistrationNo || '', ChasisNo: v.ChasisNo || '', EngineNo: v.EngineNo || '', VersionCode: v.VehicleModel || '' }));
       }
-    } catch {}
+    } catch { /* Vehicle details can still be entered manually. */ }
   };
 
   const handleLabourSearch = (val) => {
@@ -406,7 +411,6 @@ export default function JobCardForm() {
   // Elevation Requests). The form has to read that approval, or it keeps
   // refusing the very discount the admin just allowed — the save endpoint
   // already honours it. Owner report 2026-09-18.
-  const [elevation, setElevation] = useState(null);   // APPROVED raise for this JC, or null
 
   // Cap % that actually applies to a care-off on this JC: their own cap,
   // raised by an approval granted for that same employee.
@@ -709,7 +713,7 @@ export default function JobCardForm() {
     const body = skipDmsWarning ? { skipDmsWarning: true } : {};
     await axios.post(`/api/finalize/JOBCARD/${id}`, body);
     setIsFinalized(true);
-    try { const r = await axios.get(`/api/payments/jobcard-balance/${id}`); setBalance(r.data); } catch {}
+    try { const r = await axios.get(`/api/payments/jobcard-balance/${id}`); setBalance(r.data); } catch { /* Finalization succeeded; balance can refresh later. */ }
     flash('Job Card finalized.');
     notify({ type: 'success', title: 'Job Card finalized', message: 'The job card is now locked and posted.' });
   };
@@ -992,6 +996,7 @@ export default function JobCardForm() {
                        taxAmount={totalTax}
                        onChange={setCampaign} />
 
+          <AppointmentPreview form={form} savedAppointment={appointment} />
           {/* Top row: Business Unit | Order Type | PM Type | Date In | RO Status | Promise Date | Service Advisor | Repeat RO */}
           <div style={{ ...S.groupBox }}>
             <div style={S.groupBody}>

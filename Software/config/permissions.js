@@ -94,6 +94,7 @@ const SECTIONS = [
     {
         name: 'CUSTOMER RELATION (CRO)',
         items: [
+            { key: 'cro_appointments', label: 'CRO Appointments', kind: 'workflow' },
             { key: 'cro_workspace',       label: 'CRO Workspace',           kind: 'workflow' },
             { key: 'cro_admin',           label: 'CRO Admin',               kind: 'workflow' },
             { key: 'cro_dept_responder',  label: 'CRO Department Responder', kind: 'workflow' },
