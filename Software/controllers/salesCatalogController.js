@@ -260,11 +260,11 @@ exports.listVehicles = async (req, res) => {
     try {
         const pool = await getPool();
         const r = pool.request();
-        const conds = [];
+        const conds = req.query.status ? [] : ["v.Status<>'Swapped'"];
         if (req.query.variantId) { r.input('vid', sql.Int, parseInt(req.query.variantId)); conds.push('v.VariantID=@vid'); }
         if (req.query.status === 'Delivered') conds.push("v.Status IN ('Delivered','Sold')");
         else if (req.query.status === 'AtDealer') conds.push(`(${allocatedStockPositionSql('v')})='AtDealer' AND NOT ${vehicleDeliveryLockedSql('v')}`);
-        else if (req.query.status === 'Allocated') conds.push("v.CurrentBookingID IS NOT NULL AND v.Status NOT IN ('Delivered','Sold','Returned')");
+        else if (req.query.status === 'Allocated') conds.push("v.CurrentBookingID IS NOT NULL AND v.Status NOT IN ('Delivered','Sold','Returned','Swapped')");
         else if (req.query.status) { r.input('s', sql.NVarChar(20), req.query.status); conds.push('v.Status=@s'); }
         if (req.query.allocationType) { r.input('at', sql.NVarChar(20), req.query.allocationType); conds.push('v.AllocationType=@at'); }
         if (req.query.search) {
@@ -337,7 +337,7 @@ exports.createVehicle = async (req, res) => {
 
 exports.updateVehicle = async (req, res) => {
     try { res.json(await updateVehicleReceipt(Number(req.params.id), req.body || {}, req.user)); }
-    catch (err) { res.status(err.statusCode || (err.number === 1205 ? 409 : 500)).json({error:err.message}); }
+    catch (err) { res.status(err.statusCode || (err.number === 51068 ? 423 : err.number === 1205 ? 409 : 500)).json({error:err.message}); }
 };
 
 exports.deleteVehicle = async (req, res) => {
@@ -350,6 +350,7 @@ exports.deleteVehicle = async (req, res) => {
                     FROM dms_Vehicle v WHERE VehicleID=@id`);
         if (!cur.recordset.length) return res.status(404).json({ error: 'Vehicle not found' });
         const v = cur.recordset[0];
+        if (v.Status === 'Swapped') return res.status(423).json({error:'Swapped vehicle records must be retained.'});
         if (v.IsDeliveryLocked) return res.status(423).json({ error: DELIVERY_LOCK_MESSAGE });
         if (v.Status === 'Allocated' || v.CurrentBookingID) {
             return res.status(409).json({ error: 'Unallocate the vehicle from its booking before deleting it.' });
@@ -374,7 +375,7 @@ exports.deleteVehicle = async (req, res) => {
                         THROW;
                     END CATCH;`);
         res.json({ message: 'Deleted' });
-    } catch (err) { res.status(err.number === 51061 ? 423 : [51064,51065].includes(err.number) ? 409 : 500).json({ error: err.message }); }
+    } catch (err) { res.status([51061,51068].includes(err.number) ? 423 : [51064,51065].includes(err.number) ? 409 : 500).json({ error: err.message }); }
 };
 
 exports.receiptBookingOptions = async (req,res) => {

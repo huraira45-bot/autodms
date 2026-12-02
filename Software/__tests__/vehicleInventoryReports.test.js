@@ -13,12 +13,12 @@ test('variant summary binds filters and sums only the variants still in stock wh
     const res=response();await reports.summary({query:{modelId:'1',variantId:'2',search:"O'Brien",inStockOnly:'1'}},res);
     expect(values).toMatchObject({model:1,variant:2,search:"%O'Brien%",stockOnly:true});expect(res.data.rows).toHaveLength(1);
     expect(res.data.totals).toMatchObject({InStock:2,TotalVehicles:2,Delivered:0,variants:1});
-    expect(query.mock.calls[0][0]).toContain("s.Status NOT IN ('Delivered','Sold','Returned')");
+    expect(query.mock.calls[0][0]).toContain("s.Status NOT IN ('Delivered','Sold','Returned','Swapped')");
     expect(query.mock.calls[0][0]).not.toContain("O'Brien");
 });
 
 test('inventory list includes booked/allocated stock but excludes delivered, sold and returned rows before totals',async()=>{
-    database([['AtDealer','AtMaster','InTransit','Allocated','Delivered','Sold','Returned'].map((Status,index)=>({
+    database([['AtDealer','AtMaster','InTransit','Allocated','Delivered','Sold','Returned','Swapped'].map((Status,index)=>({
         ChasisNo:'TEST-'+index,Status,AllocationType:'Booked',StandardPrice:100,ModelName:'Test',
     }))]);
     const res=response();await legacyReports.vehicleInventory({query:{inStockOnly:'1'}},res);

@@ -12,6 +12,8 @@ const vehicleAllocation = require('../controllers/vehicleAllocationReportControl
 const deliveredInvoices = require('../controllers/deliveredMasterInvoiceReportController');
 const accountBookings = require('../controllers/accountBookingReportController');
 
+router.get('/vehicle-swaps',requireAnyAccess('sales_reports','report:vehicle_swaps'),require('../controllers/vehicleSwapController').report);
+
 router.get('/gr-report',requireAnyAccess('sales_reports','report:vehicle_gr'),movements.gr);
 router.get('/gi-report',requireAnyAccess('sales_reports','report:vehicle_gi'),movements.gi);
 

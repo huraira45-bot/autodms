@@ -1,4 +1,5 @@
 import VehicleFreightSlips from './VehicleFreightSlips';
+import VehicleSwapDialog from './VehicleSwapDialog';
 /**
  * Sales — Vehicle Inventory admin (per-VIN list).
  *
@@ -49,6 +50,7 @@ export default function VehicleInventoryAdmin() {
     const [variantFilter, setVariantFilter] = useState('');
     const [search, setSearch] = useState('');
     const [editItem, setEditItem] = useState(null);
+    const [swapItem,setSwapItem]=useState(null);
     const [showCreate, setShowCreate] = useState(false);
     const [msg, setMsg] = useState(null);
 
@@ -159,6 +161,7 @@ export default function VehicleInventoryAdmin() {
                                         <Td>
                                             <div style={{ display: 'flex', gap: 4 }}>
                                                 {locked && <span title="Delivered vehicles cannot be edited or deleted" style={{ display: 'inline-flex', gap: 4, color: '#64748b' }}><Lock size={14} /> Locked</span>}
+                                                {canUpdate && !locked && v.AllocationType==='OpenAllocation' && !v.CurrentBookingID && (v.RecordedStockPosition||v.Status)==='AtDealer' && <button className="erp-btn erp-btn-sm" onClick={()=>setSwapItem(v)}>Swapped</button>}
                                                 {canUpdate && !locked && <button className="btn-icon" onClick={() => setEditItem(v)} title="Edit"><Pencil size={14} /></button>}
                                                 {canDelete && !locked && <button className="btn-icon" onClick={() => remove(v)} title="Delete" style={{ color: '#b91c1c' }}><Trash2 size={14} /></button>}
                                             </div>
@@ -171,6 +174,7 @@ export default function VehicleInventoryAdmin() {
                 )}
             </div>
 
+            {swapItem && <VehicleSwapDialog item={swapItem} onClose={()=>setSwapItem(null)} onSaved={()=>{setSwapItem(null);flash('ok','Vehicle marked Swapped');load();}}/>}
             {(showCreate || editItem) && (
                 <VehicleEditor item={editItem} variants={variants}
                     onClose={() => { setShowCreate(false); setEditItem(null); }}

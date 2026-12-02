@@ -60,24 +60,24 @@ exports.summary = async (req,res) => {
                 SELECT v.VehicleID,v.VariantID,v.AllocationType,v.CurrentBookingID,
                     ${allocatedStockPositionSql('v')} AS RecordedStockPosition,
                     CASE WHEN ${vehicleDeliveryLockedSql('v')} THEN 'Delivered' ELSE v.Status END AS Status
-                FROM dms_Vehicle v
+                FROM dms_Vehicle v WHERE v.Status<>'Swapped'
             ), positionedStock AS (
-                SELECT *,CASE WHEN Status IN ('Delivered','Sold','Returned') THEN Status ELSE RecordedStockPosition END AS StockPosition FROM stock
+                SELECT *,CASE WHEN Status IN ('Delivered','Sold','Returned','Swapped') THEN Status ELSE RecordedStockPosition END AS StockPosition FROM stock
             ), scopedStock AS (
                 SELECT * FROM positionedStock
-                WHERE (@stockOnly=0 OR Status NOT IN ('Delivered','Sold','Returned'))
-                    AND (@stockStatus IS NULL OR (@stockStatus='Allocated' AND CurrentBookingID IS NOT NULL AND Status NOT IN ('Delivered','Sold','Returned')) OR (@stockStatus<>'Allocated' AND StockPosition=@stockStatus))
+                WHERE (@stockOnly=0 OR Status NOT IN ('Delivered','Sold','Returned','Swapped'))
+                    AND (@stockStatus IS NULL OR (@stockStatus='Allocated' AND CurrentBookingID IS NOT NULL AND Status NOT IN ('Delivered','Sold','Returned','Swapped')) OR (@stockStatus<>'Allocated' AND StockPosition=@stockStatus))
             )
             SELECT m.ModelID,m.ModelName,vr.VariantID,vr.VariantCode,vr.VariantName,
                 COUNT(s.VehicleID) AS TotalVehicles,
-                SUM(CASE WHEN s.Status NOT IN ('Delivered','Sold','Returned') THEN 1 ELSE 0 END) AS InStock,
+                SUM(CASE WHEN s.Status NOT IN ('Delivered','Sold','Returned','Swapped') THEN 1 ELSE 0 END) AS InStock,
                 SUM(CASE WHEN s.StockPosition='AtMaster' THEN 1 ELSE 0 END) AS AtMaster,
                 SUM(CASE WHEN s.StockPosition='InTransit' THEN 1 ELSE 0 END) AS InTransit,
                 SUM(CASE WHEN s.StockPosition='AtDealer' THEN 1 ELSE 0 END) AS AtDealer,
-                SUM(CASE WHEN s.CurrentBookingID IS NOT NULL AND s.Status NOT IN ('Delivered','Sold','Returned') THEN 1 ELSE 0 END) AS Allocated,
+                SUM(CASE WHEN s.CurrentBookingID IS NOT NULL AND s.Status NOT IN ('Delivered','Sold','Returned','Swapped') THEN 1 ELSE 0 END) AS Allocated,
                 SUM(CASE WHEN s.Status IN ('Delivered','Sold') THEN 1 ELSE 0 END) AS Delivered,
                 SUM(CASE WHEN s.Status='Returned' THEN 1 ELSE 0 END) AS Returned,
-                SUM(CASE WHEN s.Status NOT IN ('Delivered','Sold','Returned') AND s.AllocationType='OpenAllocation' THEN 1 ELSE 0 END) AS OpenAllocation
+                SUM(CASE WHEN s.Status NOT IN ('Delivered','Sold','Returned','Swapped') AND s.AllocationType='OpenAllocation' THEN 1 ELSE 0 END) AS OpenAllocation
             FROM dms_VehicleVariant vr JOIN dms_VehicleModel m ON m.ModelID=vr.ModelID
             LEFT JOIN scopedStock s ON s.VariantID=vr.VariantID
             WHERE (@model IS NULL OR m.ModelID=@model) AND (@variant IS NULL OR vr.VariantID=@variant)
@@ -127,6 +127,6 @@ exports.ledger = async (req,res) => {
         const variants=r.recordsets[1],totals={};
         for(const key of ['Opening','QuantityIn','QuantityOut','Closing']) totals[key]=variants.reduce((sum,row)=>sum+Number(row[key]),0);
         res.json({rows,variants,totals,startedAtUtc:startedAt?.toISOString() || null,
-            basis:'Opening snapshot plus registered-stock movements. At Master, in-transit, at-dealer and allocated vehicles count as stock; delivered and returned vehicles do not. Business dates use Pakistan time.'});
+            basis:'Opening snapshot plus registered-stock movements. At Master, in-transit, at-dealer and allocated vehicles count as stock; delivered, returned and swapped vehicles do not. Business dates use Pakistan time.'});
     } catch(error) {failure(res,error);}
 };

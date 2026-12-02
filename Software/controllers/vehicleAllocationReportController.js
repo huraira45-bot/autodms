@@ -29,9 +29,9 @@ const query = `WITH inventory AS (
           AND searched.Status<>'Cancelled'
           AND (searched.BookingNo LIKE @search OR searched.DMSBookingNumber LIKE @search OR customer.PartyName LIKE @search))
 )
-SELECT * FROM (SELECT inventory.*,CASE WHEN VehicleStatus IN ('Delivered','Sold','Returned') THEN VehicleStatus ELSE RecordedStockPosition END AS StockPosition FROM inventory) locatedStock
-WHERE (@stockOnly=0 OR VehicleStatus NOT IN ('Delivered','Sold','Returned'))
-  AND (@stockStatus IS NULL OR (@stockStatus='Allocated' AND CurrentBookingID IS NOT NULL AND VehicleStatus NOT IN ('Delivered','Sold','Returned')) OR (@stockStatus<>'Allocated' AND StockPosition=@stockStatus))
+SELECT * FROM (SELECT inventory.*,CASE WHEN VehicleStatus IN ('Delivered','Sold','Returned','Swapped') THEN VehicleStatus ELSE RecordedStockPosition END AS StockPosition FROM inventory) locatedStock
+WHERE VehicleStatus<>'Swapped' AND (@stockOnly=0 OR VehicleStatus NOT IN ('Delivered','Sold','Returned','Swapped'))
+  AND (@stockStatus IS NULL OR (@stockStatus='Allocated' AND CurrentBookingID IS NOT NULL AND VehicleStatus NOT IN ('Delivered','Sold','Returned','Swapped')) OR (@stockStatus<>'Allocated' AND StockPosition=@stockStatus))
   AND (@allocationType IS NULL OR AllocationType=@allocationType)
   AND (@assignment IS NULL OR AllocationState=@assignment)
 ORDER BY ModelName,VariantName,ChasisNo,VehicleID;`;

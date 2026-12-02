@@ -135,8 +135,8 @@ exports.vehicleInventory = async (req, res) => {
             DaysInStock:     x.InTransitAt ? Math.max(0, Math.round((stockToday - Date.parse(new Date(x.InTransitAt).toISOString().slice(0,10))) / 86400000)) : null,
         }));
 
-        const isInStock = row => !['Delivered','Sold','Returned'].includes(row.Status);
-        const rows = inventoryRows.filter(row => (req.query.inStockOnly !== '1' || isInStock(row)) && (!stockStatus || (stockStatus === 'Allocated' ? row.Status === 'Allocated' : row.StockPosition === stockStatus)) && (!allocationType || row.AllocationType === allocationType));
+        const isInStock = row => !['Delivered','Sold','Returned','Swapped'].includes(row.Status);
+        const rows = inventoryRows.filter(row => row.Status !== 'Swapped' && (req.query.inStockOnly !== '1' || isInStock(row)) && (!stockStatus || (stockStatus === 'Allocated' ? row.Status === 'Allocated' : row.StockPosition === stockStatus)) && (!allocationType || row.AllocationType === allocationType));
         const inStock = rows.filter(isInStock);
         const agedVehicles = rows.filter(row => Number.isFinite(row.DaysInStock));
         const totals = {

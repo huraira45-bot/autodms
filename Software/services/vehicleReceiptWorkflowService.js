@@ -17,6 +17,7 @@ function parseActualDate(value, label, now = new Date()) {
   return date;
 }
 function planReceipt(vehicle, body, now) {
+  if (vehicle.Status === 'Swapped') fail('Swapped vehicles cannot be edited or restocked.', 423);
   if (vehicle.IsDeliveryLocked) fail(DELIVERY_LOCK_MESSAGE, 423);
   if (
     ['ReceivedAt', 'ReceiptStage', 'CurrentBookingID', 'SoldDeliveredAt'].some(

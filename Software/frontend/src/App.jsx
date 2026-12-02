@@ -212,6 +212,7 @@ import VehicleAllocationReport from './pages/reports/VehicleAllocationReport';
 import DeliveredMasterInvoices from './pages/reports/DeliveredMasterInvoices';
 import VehicleDeliveryReport from './pages/reports/VehicleDeliveryReport';
 import VehicleMovementReport from './pages/reports/VehicleMovementReport';
+import VehicleSwapReport from './pages/reports/VehicleSwapReport';
 import AccountBookingLinks from './pages/reports/AccountBookingLinks';
 import SurveyPublic         from './pages/SurveyPublic';
 import CommandPalette       from './components/CommandPalette';
@@ -1197,6 +1198,7 @@ function AppShell() {
                     <Route path="/reports/sales/vehicle-stock-allocation" element={<ProtectedRoute><VehicleAllocationReport /></ProtectedRoute>} />
                     <Route path="/reports/sales/vehicle-inventory-by-variant" element={<ProtectedRoute><VehicleInventoryByVariant /></ProtectedRoute>} />
                     <Route path="/reports/sales/vehicle-inventory-ledger" element={<ProtectedRoute><VehicleInventoryLedger /></ProtectedRoute>} />
+                    <Route path="/reports/sales/vehicle-swaps" element={<ProtectedRoute><VehicleSwapReport /></ProtectedRoute>} />
                     <Route path="/reports/sales/gr-report" element={<ProtectedRoute><VehicleMovementReport kind="gr" /></ProtectedRoute>} />
                     <Route path="/reports/sales/gi-report" element={<ProtectedRoute><VehicleMovementReport kind="gi" /></ProtectedRoute>} />
                     <Route path="/reports/sales/vehicle-deliveries" element={<ProtectedRoute><VehicleDeliveryReport /></ProtectedRoute>} />

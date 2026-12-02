@@ -15,7 +15,7 @@ test('stock allocation report returns one vehicle row with booking/customer deta
     const statement=query.mock.calls[0][0];expect(statement).toContain('links.LinkCount=1 AND b.BookingID=links.BookingID');
     expect(statement).toContain('candidate.BookingID=v.CurrentBookingID OR candidate.AllocatedVehicleID=v.VehicleID');
     expect(statement).toContain("candidate.Status<>'Cancelled'");expect(statement).toContain("THEN 'Review'");
-    expect(statement).toContain("VehicleStatus NOT IN ('Delivered','Sold','Returned')");
+    expect(statement).toContain("VehicleStatus NOT IN ('Delivered','Sold','Returned','Swapped')");
     expect(statement).not.toMatch(/\b(INSERT|UPDATE|DELETE)\b/i);
 });
 

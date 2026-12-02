@@ -36,6 +36,7 @@ const hier = require('../controllers/salesHierarchyController');
 const coa  = require('../controllers/partyCoaLinkController');
 const doc = require('../controllers/salesDocumentController');
 const freight = require('../controllers/vehicleFreightSlipController');
+const swaps = require('../controllers/vehicleSwapController');
 const iq  = require('../controllers/salesInquiryController');
 const { uploadSalesDoc } = require('../middleware/salesUpload');
 
@@ -90,6 +91,8 @@ router.put(   '/variants/:id',     requireAny('sales_admin_settings'), cat.updat
 router.delete('/variants/:id',     requireAny('sales_admin_settings'), cat.deleteVariant);
 
 // Vehicles
+router.post('/vehicles/:id/swap', requireAnyAccess('sales_admin_settings','sales_master_settlement'), withUploadErrors(uploadSalesDoc.array('files',10)), swaps.create);
+router.get('/vehicle-swaps/:swapId/documents/:documentId/download', requireAnyAccess(...SALES_READERS,'report:vehicle_swaps'), swaps.download);
 router.get(   '/vehicles',         requireAny(...SALES_READERS),       cat.listVehicles);
 router.get('/vehicles/booking-options', requireAny('sales_admin_settings','sales_master_settlement'), cat.receiptBookingOptions);
 router.get('/vehicles/:id/freight-slips', requireAny(...SALES_READERS), freight.list);
