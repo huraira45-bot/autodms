@@ -219,8 +219,8 @@ const SECTIONS = [
         name: 'REPORTS — SALES (VEHICLES)',
         items: [
             { key: 'report:booking_register',          label: 'Booking Register',          kind: 'report' },
-            { key:'report:vehicle_gr',label:'GR Report (gate passes issued)',kind:'report' },
-            { key:'report:vehicle_gi',label:'GI Report (At Dealership)',kind:'report' },
+            { key:'report:vehicle_gr',label:'GR Report (At Dealership)',kind:'report' },
+            { key:'report:vehicle_gi',label:'GI Report (gate passes issued)',kind:'report' },
             { key: 'report:vehicle_inventory',         label: 'Vehicle Inventory',         kind: 'report' },
             { key: 'report:executive_performance',     label: 'Executive Performance',     kind: 'report' },
             { key: 'report:customer_advances_aging',   label: 'Customer Advances Aging',   kind: 'report' },

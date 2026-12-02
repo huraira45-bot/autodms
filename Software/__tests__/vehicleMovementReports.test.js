@@ -33,8 +33,8 @@ test.each([
   expect(response.code).toBe(400);
   expect(getPool).not.toHaveBeenCalled();
 });
-test('GR uses all issued booking gate passes and active uploaded certificates', () => {
-  const q = service.queryFor('gr');
+test('GI uses all issued booking gate passes and active uploaded certificates', () => {
+  const q = service.queryFor('gi');
   expect(q).toContain("gp.DocType='BOOKING'");
   expect(q).toContain('gp.RevokedAt IS NULL');
   expect(q).toContain("DocType='VehicleDeliveryAcceptance'");
@@ -43,8 +43,8 @@ test('GR uses all issued booking gate passes and active uploaded certificates', 
   expect(q).toContain('pass.IssuedAt>=@from');
   expect(q).toContain('certificate.DocumentID AS AcceptanceDocumentID');
 });
-test('GI retains allocated stock at dealership, excludes delivered vehicles and uses actual arrival date', () => {
-  const q = service.queryFor('gi');
+test('GR retains allocated stock at dealership, excludes delivered vehicles and uses actual arrival date', () => {
+  const q = service.queryFor('gr');
   expect(q).toContain("v.Status='Allocated'");
   expect(q).toContain("='AtDealer'");
   expect(q).toContain('COALESCE(v.ReceivedAt,receipt.ActualAt)>=@from');
@@ -54,7 +54,7 @@ test('GI retains allocated stock at dealership, excludes delivered vehicles and 
   expect(q).toContain('FreightSlipID=receipt.FreightSlipID');
 });
 test('unknown report kinds are rejected', () => expect(() => service.queryFor('bad')).toThrow());
-test.each(['gr', 'gi'])(
+test.each(['gi', 'gr'])(
   '%s binds search/date filters and reports missing legacy evidence without hiding rows',
   async (kind) => {
     const values = {};

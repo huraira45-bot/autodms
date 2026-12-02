@@ -1,4 +1,4 @@
-﻿const { sql } = require('../config/db');
+const { sql } = require('../config/db');
 const { validDay, reportQuery: deliveryQuery } = require('./vehicleDeliveryReportService');
 const { allocatedStockPositionSql } = require('./vehicleStockStatusFilter');
 const { vehicleDeliveryLockedSql } = require('./vehicleDeliveryLockService');
@@ -23,7 +23,7 @@ function filters(query = {}) {
   };
 }
 function queryFor(kind) {
-  if (kind === 'gr') {
+  if (kind === 'gi') {
     const base = deliveryQuery().replace(/\s+ORDER BY pass.IssuedAt,b.BookingID\s*$/, '');
     return `WITH delivered AS (${base}) SELECT d.*,d.DeliveryDate AS EventDate,d.DeliveryTime AS EventAt,
    certificate.DocumentID AS AcceptanceDocumentID,certificate.FilePath AS AcceptanceFilePath,
@@ -33,7 +33,7 @@ function queryFor(kind) {
       AND NULLIF(LTRIM(RTRIM(FilePath)),'') IS NOT NULL AND SizeBytes>0 ORDER BY UploadedAt DESC,DocumentID DESC) certificate
    ORDER BY d.DeliveryTime,d.BookingID`;
   }
-  if (kind !== 'gi')
+  if (kind !== 'gr')
     throw Object.assign(new Error('Invalid movement report.'), { statusCode: 400 });
   return `SELECT v.VehicleID,v.ChasisNo,v.EngineNo,v.Color,v.AllocationType,model.ModelName,variant.VariantName,
    b.BookingID,b.BookingNo,b.DMSBookingNumber,b.Status,
@@ -78,7 +78,7 @@ async function report(pool, kind, f) {
     to: f.to.toISOString().slice(0, 10),
     kind,
     missingDocuments: rows.filter((r) =>
-      kind === 'gr' ? !r.AcceptanceDocumentID : !r.FreightSlipID,
+      kind === 'gi' ? !r.AcceptanceDocumentID : !r.FreightSlipID,
     ).length,
   };
 }

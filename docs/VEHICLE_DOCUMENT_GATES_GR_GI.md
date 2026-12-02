@@ -1,4 +1,4 @@
-﻿# Vehicle delivery and arrival documents; GR/GI reports
+# Vehicle delivery and arrival documents; GR/GI reports
 
 ## Required booking certificate
 
@@ -18,12 +18,12 @@ Both are in **Sale Module Reports > Inventory & Master Motors**, with date-range
 
 | Report | Definition | Date basis | Route |
 | --- | --- | --- | --- |
-| GR Report | Vehicles with a valid issued booking gate pass, all booking types | Gate-pass issue date | `/reports/sales/gr-report` |
-| GI Report | Vehicles currently At Dealership, including allocated/booked and open-allocation stock | Actual recorded arrival date | `/reports/sales/gi-report` |
+| GR Report | Vehicles currently At Dealership, including allocated/booked and open-allocation stock | Actual recorded arrival date | `/reports/sales/gr-report` |
+| GI Report | Vehicles with a valid issued booking gate pass, all booking types | Gate-pass issue date | `/reports/sales/gi-report` |
 
-GR includes gate-pass numbers and acceptance-certificate links. GI includes freight-slip downloads and the recorded arrival user where available. Delivered vehicles are excluded from GI. Reprints do not duplicate GR deliveries. Existing records without these newly required documents remain visible and are labelled missing; old statuses and gate passes are not changed. Vehicles without a recorded arrival date cannot match a GI date range.
+GI includes gate-pass numbers and acceptance-certificate links. GR includes freight-slip downloads and the recorded arrival user where available. Delivered vehicles are excluded from GR. Reprints do not duplicate GI deliveries. Existing records without these newly required documents remain visible and are labelled missing; old statuses and gate passes are not changed. Vehicles without a recorded arrival date cannot match a GR date range.
 
-Existing Sale Module Reports access grants both reports. Individual `report:vehicle_gr` and `report:vehicle_gi` permissions can be assigned separately through Admin Rights. GI-only report access also permits its linked freight-slip download; it does not grant receipt-edit/upload rights.
+Existing Sale Module Reports access grants both reports. Individual `report:vehicle_gr` and `report:vehicle_gi` permissions can be assigned separately through Admin Rights. GR-only report access also permits its linked freight-slip download; it does not grant receipt-edit/upload rights.
 
 ## Deployment and checks
 

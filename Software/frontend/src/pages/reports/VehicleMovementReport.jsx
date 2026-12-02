@@ -65,7 +65,7 @@ function Controls({ params, updateParam }) {
 }
 export default function VehicleMovementReport({ kind }) {
   const date = today(),
-    gr = kind === 'gr',
+    isDelivery = kind === 'gi',
     [error, setError] = useState('');
   async function freight(row) {
     try {
@@ -94,12 +94,12 @@ export default function VehicleMovementReport({ kind }) {
         </div>
       )}
       <ReportShell
-        title={gr ? 'GR Report' : 'GI Report'}
+        title={isDelivery ? 'GI Report' : 'GR Report'}
         icon={Truck}
         endpoint={`sales/${kind}-report`}
         defaultParams={{ from: date.slice(0, 8) + '01', to: date }}
         subtitle={
-          gr
+          isDelivery
             ? 'Vehicles with an issued gate pass, by gate-pass issue date. All booking types included.'
             : 'Vehicles currently At Dealership, by actual arrival date. Booked and open-allocation stock included.'
         }
@@ -110,7 +110,7 @@ export default function VehicleMovementReport({ kind }) {
         excelExport={(data) => ({
           filename: `${kind}-report-${data.from}-${data.to}.csv`,
           headers: [
-            gr ? 'Gate-pass date/time' : 'At Dealership date/time',
+            isDelivery ? 'Gate-pass date/time' : 'At Dealership date/time',
             'Chassis',
             'Engine',
             'Model',
@@ -120,8 +120,8 @@ export default function VehicleMovementReport({ kind }) {
             'DMS number',
             'Customer',
             'Salesperson',
-            gr ? 'Gate pass' : 'Stock type',
-            gr ? 'Acceptance certificate' : 'Freight slip',
+            isDelivery ? 'Gate pass' : 'Stock type',
+            isDelivery ? 'Acceptance certificate' : 'Freight slip',
           ],
           rows: data.rows.map((r) =>
             [
@@ -135,8 +135,8 @@ export default function VehicleMovementReport({ kind }) {
               r.DMSBookingNumber,
               r.CustomerName,
               r.SalespersonName,
-              gr ? r.GatePassNo : r.AllocationType,
-              gr ? r.AcceptanceFileName || 'Missing' : r.FreightSlipFileName || 'Missing',
+              isDelivery ? r.GatePassNo : r.AllocationType,
+              isDelivery ? r.AcceptanceFileName || 'Missing' : r.FreightSlipFileName || 'Missing',
             ].map(safe),
           ),
         })}
@@ -145,9 +145,9 @@ export default function VehicleMovementReport({ kind }) {
           <>
             <div className="card" style={{ padding: 14 }}>
               <strong>{fmtInt(data.total)}</strong>{' '}
-              {gr ? 'vehicles with gate passes issued' : 'vehicles At Dealership'} |{' '}
-              {fmtInt(data.missingDocuments)} {gr ? 'acceptance certificates' : 'freight slips'}{' '}
-              missing on existing records
+              {isDelivery ? 'vehicles with gate passes issued' : 'vehicles At Dealership'} |{' '}
+              {fmtInt(data.missingDocuments)}{' '}
+              {isDelivery ? 'acceptance certificates' : 'freight slips'} missing on existing records
             </div>
             <div className="card gr-gi-report" style={{ overflowX: 'auto' }}>
               <table
@@ -166,12 +166,12 @@ export default function VehicleMovementReport({ kind }) {
                 <thead>
                   <tr>
                     {[
-                      gr ? 'Gate-pass issued' : 'At Dealership arrival',
+                      isDelivery ? 'Gate-pass issued' : 'At Dealership arrival',
                       'Chassis / engine',
                       'Model / variant',
                       'Booking / DMS',
                       'Customer / salesperson',
-                      gr ? 'Gate pass / certificate' : 'Stock / freight slip',
+                      isDelivery ? 'Gate pass / certificate' : 'Stock / freight slip',
                     ].map((h) => (
                       <TH key={h}>{h}</TH>
                     ))}
@@ -180,12 +180,12 @@ export default function VehicleMovementReport({ kind }) {
                 <tbody>
                   {data.rows.map((r) => (
                     <tr
-                      key={gr ? r.BookingID : r.VehicleID}
+                      key={isDelivery ? r.BookingID : r.VehicleID}
                       style={{ borderBottom: '1px solid #e2e8f0', breakInside: 'avoid' }}
                     >
                       <TD>
                         {String(r.EventAt || '').replace('T', ' ')}
-                        {!gr && r.ReceivedByName && (
+                        {!isDelivery && r.ReceivedByName && (
                           <div>
                             <small>{r.ReceivedByName}</small>
                           </div>
@@ -218,7 +218,7 @@ export default function VehicleMovementReport({ kind }) {
                         <small>{r.SalespersonName}</small>
                       </TD>
                       <TD>
-                        {gr ? (
+                        {isDelivery ? (
                           <>
                             <strong>{r.GatePassNo}</strong>
                             <br />
