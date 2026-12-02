@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const masterAging = require('../controllers/masterIncentiveAgingController');
 const c = require('../controllers/salesReportsController');
+const deliveries = require('../controllers/vehicleDeliveryReportController');
 const { requireAnyAccess } = require('../middleware/permissions');
 const { report: customerBalances } = require('../controllers/customerVehicleBalanceController');
 const bookingPayments = require('../controllers/bookingPaymentReportController');
@@ -9,6 +10,8 @@ const vehicleStock = require('../controllers/vehicleInventoryReportController');
 const vehicleAllocation = require('../controllers/vehicleAllocationReportController');
 const deliveredInvoices = require('../controllers/deliveredMasterInvoiceReportController');
 const accountBookings = require('../controllers/accountBookingReportController');
+
+router.get('/vehicle-deliveries', requireAnyAccess('sales_reports','report:booking_register'), deliveries.report);
 
 router.get('/account-bookings', requireAnyAccess('sales_reports', 'report:booking_register'), accountBookings.report);
 
