@@ -1,4 +1,4 @@
-﻿jest.mock('../config/db', () => {
+jest.mock('../config/db', () => {
   const sql = {
     Int: 'int',
     Date: 'date',
@@ -84,25 +84,21 @@ test('lookup requires all visit identifiers and does not match customer alone', 
   expect(await svc.findMatch(pool, { EndUserID: 12 })).toBeNull();
   expect(calls).toHaveLength(0);
 });
-test('lookup scopes all four identifiers and excludes cancelled/used visits', async () => {
+test('lookup uses vehicle/date even without a workshop customer and excludes cancelled/used visits', async () => {
   const { pool, calls } = requests([[{ AppointmentID: 10 }]]);
   expect(
     await svc.findMatch(pool, {
-      EndUserID: 12,
       VehicleRegNo: 'abc-123',
-      JobTypeId: 2,
       ReceiptDate: '2026-12-10T10:30',
     }),
   ).toMatchObject({ AppointmentID: 10 });
   expect(calls[0].parameters).toEqual({
-    customer: 12,
     reg: 'ABC123',
-    department: 2,
     day: '2026-12-10',
   });
   expect(calls[0].text).toContain("a.Status='Scheduled'");
 });
-test('link atomically claims only scheduled same-customer/registration/date/department appointment', async () => {
+test('link atomically claims only a scheduled matching registration/date appointment', async () => {
   const { calls } = requests([
     [
       {
@@ -122,8 +118,6 @@ test('link atomically claims only scheduled same-customer/registration/date/depa
     jc: 99,
     reg: 'ABC123',
     day: '2026-12-10',
-    customer: 12,
-    department: 2,
   });
 });
 test('saving an already linked job is idempotent', async () => {
@@ -141,25 +135,31 @@ test('saving an already linked job is idempotent', async () => {
   expect(await svc.linkJob({}, 99)).toEqual(appointment);
   expect(calls).toHaveLength(2);
 });
-test.each([
-  { EndUserID: 13 },
-  { VehicleRegNo: 'OTHER' },
-  { JobTypeId: 3 },
-  { ReceiptDate: '2026-12-11' },
-])('linked visit cannot be silently reassigned: %p', async (change) => {
-  requests([
-    [{ EndUserID: 12, VehicleRegNo: 'ABC123', JobTypeId: 2, ReceiptDate: '2026-12-10', ...change }],
-    [
-      {
-        CustomerProfileID: 12,
-        VehicleRegNo: 'ABC-123',
-        JobTypeID: 2,
-        AppointmentDate: '2026-12-10',
-      },
-    ],
-  ]);
-  await expect(svc.linkJob({}, 99)).rejects.toMatchObject({ statusCode: 409 });
-});
+test.each([{ VehicleRegNo: 'OTHER' }, { ReceiptDate: '2026-12-11' }])(
+  'linked visit cannot be silently reassigned: %p',
+  async (change) => {
+    requests([
+      [
+        {
+          EndUserID: 12,
+          VehicleRegNo: 'ABC123',
+          JobTypeId: 2,
+          ReceiptDate: '2026-12-10',
+          ...change,
+        },
+      ],
+      [
+        {
+          CustomerProfileID: 12,
+          VehicleRegNo: 'ABC-123',
+          JobTypeID: 2,
+          AppointmentDate: '2026-12-10',
+        },
+      ],
+    ]);
+    await expect(svc.linkJob({}, 99)).rejects.toMatchObject({ statusCode: 409 });
+  },
+);
 test('revenue includes finalized linked visits once and excludes draft business', () => {
   const result = svc.summarize([
     { Status: 'Arrived', IsFinalized: true, NetLabour: 100.1, Parts: 250.2, Sublet: 30 },
@@ -186,7 +186,7 @@ test('report rejects reversed dates without a database connection', async () => 
 test('report filters parameterize user text and aggregate each source independently', async () => {
   const { calls } = requests([[]]);
   const response = res();
-  await ctrl.list(
+  await ctrl.revenue(
     { query: { from: '2026-12-01', to: '2026-12-31', search: "x%'", department: '2' } },
     response,
   );
@@ -243,7 +243,6 @@ test('selecting an existing customer uses their stored name and phone without ed
   const { calls } = requests([
     [{ JobCardTypeId: 2 }],
     [{ endUserName: 'Stored name', PhoneNo: '03001111111' }],
-    [],
     [{ AppointmentID: 6 }],
   ]);
   const response = res();
@@ -253,7 +252,6 @@ test('selecting an existing customer uses their stored name and phone without ed
   );
   expect(response.statusCode).toBe(201);
   expect(calls.at(-1).parameters).toMatchObject({
-    customer: 12,
     CustomerName: 'Stored name',
     PhoneNo: '03001111111',
   });
@@ -264,7 +262,7 @@ test('a duplicate scheduled appointment returns a conflict and rolls back new re
   const tx = { begin: jest.fn(), rollback: jest.fn().mockResolvedValue(), commit: jest.fn() };
   sql.Transaction.mockImplementation(() => tx);
   const duplicate = Object.assign(new Error('Unique key'), { number: 2601 });
-  requests([[{ JobCardTypeId: 2 }], [{ endUserName: 'Stored', PhoneNo: null }], [], duplicate]);
+  requests([[{ JobCardTypeId: 2 }], [{ endUserName: 'Stored', PhoneNo: null }], duplicate]);
   const response = res();
   await ctrl.create(
     { body: { ...valid, CustomerProfileID: 12 }, user: { userId: 1, userName: 'CRO' } },
@@ -273,4 +271,33 @@ test('a duplicate scheduled appointment returns a conflict and rolls back new re
   expect(response.statusCode).toBe(409);
   expect(tx.rollback).toHaveBeenCalled();
   expect(tx.commit).not.toHaveBeenCalled();
+});
+test('new-customer appointments save plain details without inserting workshop customers or vehicles', async () => {
+  const tx = { begin: jest.fn(), rollback: jest.fn().mockResolvedValue(), commit: jest.fn() };
+  sql.Transaction.mockImplementation(() => tx);
+  const { calls } = requests([[{ JobCardTypeId: 2 }], [{ AppointmentID: 21 }]]);
+  const response = res();
+  await ctrl.create({ body: valid, user: { userId: 1, userName: 'CRO' } }, response);
+  expect(response.statusCode).toBe(201);
+  expect(calls).toHaveLength(2);
+  expect(calls[1].parameters.customer).toBeNull();
+  expect(
+    calls.some((c) =>
+      /(INSERT|UPDATE|DELETE).*?(addata_CustomerInfo|WorkshopVehicles)/is.test(c.text),
+    ),
+  ).toBe(false);
+});
+test('linked appointment accepts a different workshop customer and department when vehicle and visit date match', async () => {
+  const appointment = {
+    AppointmentID: 21,
+    CustomerProfileID: null,
+    VehicleRegNo: 'ABC123',
+    JobTypeID: 2,
+    AppointmentDate: '2026-12-10',
+  };
+  requests([
+    [{ EndUserID: 999, VehicleRegNo: 'abc-123', JobTypeId: 7, ReceiptDate: '2026-12-10' }],
+    [appointment],
+  ]);
+  expect(await svc.linkJob({}, 99)).toEqual(appointment);
 });

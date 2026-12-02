@@ -1,13 +1,17 @@
 const express = require('express');
 const router = express.Router();
 const appointments = require('../controllers/croAppointmentController');
-const { requireAnyAccess } = require('../middleware/permissions');
-const appointmentRead = requireAnyAccess('cro_appointments','cro_workspace','cro_admin','cro_reports');
+const { requireAnyAccess, requireAccess } = require('../middleware/permissions');
+const appointmentRead = requireAnyAccess('cro_appointments','cro_workspace','cro_admin');
+const appointmentOptions = requireAnyAccess('cro_appointments','cro_workspace','cro_admin','report:cro_appointment_arrivals','report:cro_appointment_revenue');
 const appointmentWrite = requireAnyAccess('cro_appointments','cro_workspace','cro_admin');
-router.get('/appointments/options', appointmentRead, appointments.options);
+router.get('/appointments/options', appointmentOptions, appointments.options);
 router.get('/appointments/customers', appointmentWrite, appointments.search);
 router.get('/appointments', appointmentRead, appointments.list);
 router.post('/appointments', appointmentWrite, appointments.create);
+router.post('/appointments/:id/reschedule', appointmentWrite, appointments.reschedule);
+router.get('/reports/appointment-arrivals', requireAccess('report:cro_appointment_arrivals'), appointments.arrivals);
+router.get('/reports/appointment-revenue', requireAccess('report:cro_appointment_revenue'), appointments.revenue);
 router.patch('/appointments/:id/status', appointmentWrite, appointments.changeStatus);
 
 const comp = require('../controllers/croComplaintController');

@@ -1,4 +1,4 @@
-﻿const { sql } = require('../config/db');
+const { sql } = require('../config/db');
 class AppointmentError extends Error {
   constructor(message, statusCode = 400) {
     super(message);
@@ -54,10 +54,13 @@ function validateAppointment(body) {
   return result;
 }
 const columns = `a.*, CONVERT(char(10),a.AppointmentDate,23) AS VisitDate,
-    t.Title AS DepartmentName,c.CampaignName,c.CampaignCode,j.JobCardNo,j.IsFinalized`;
+    t.Title AS DepartmentName,c.CampaignName,c.CampaignCode,j.JobCardNo,j.IsFinalized,
+    following.AppointmentID AS NextAppointmentID,CONVERT(char(10),following.AppointmentDate,23) AS NextVisitDate,
+    following.ArrivalTime AS NextArrivalTime`;
 const joins = `LEFT JOIN gen_JobCardType t ON t.JobCardTypeId=a.JobTypeID
     LEFT JOIN dms_ServiceCampaigns c ON c.CampaignID=a.CampaignID
-    LEFT JOIN Addata_JobCardInfo j ON j.JobCardId=a.JobCardID`;
+    LEFT JOIN Addata_JobCardInfo j ON j.JobCardId=a.JobCardID
+    LEFT JOIN dms_CRO_Appointments following ON following.PreviousAppointmentID=a.AppointmentID`;
 async function forJob(pool, jobCardId) {
   return (
     (
@@ -68,19 +71,16 @@ async function forJob(pool, jobCardId) {
     ).recordset[0] || null
   );
 }
-async function findMatch(pool, { EndUserID, VehicleRegNo, JobTypeId, ReceiptDate }) {
-  if (!EndUserID || !VehicleRegNo || !JobTypeId || !ReceiptDate) return null;
+async function findMatch(pool, { VehicleRegNo, ReceiptDate }) {
+  if (!VehicleRegNo || !ReceiptDate) return null;
   return (
     (
       await pool
         .request()
-        .input('customer', sql.Int, EndUserID)
         .input('reg', sql.NVarChar(150), registrationKey(VehicleRegNo))
-        .input('department', sql.Int, JobTypeId)
         .input('day', sql.Date, calendarDate(ReceiptDate))
         .query(`SELECT ${columns} FROM dms_CRO_Appointments a ${joins}
-            WHERE a.CustomerProfileID=@customer AND a.RegistrationKey=@reg
-            AND a.JobTypeID=@department AND a.AppointmentDate=@day AND a.Status='Scheduled'`)
+            WHERE a.RegistrationKey=@reg AND a.AppointmentDate=@day AND a.Status='Scheduled'`)
     ).recordset[0] || null
   );
 }
@@ -102,29 +102,24 @@ async function linkJob(transaction, jobCardId) {
   ).recordset[0];
   if (linked) {
     if (
-      linked.CustomerProfileID !== jc.EndUserID ||
       registrationKey(linked.VehicleRegNo) !== registrationKey(jc.VehicleRegNo) ||
-      linked.JobTypeID !== jc.JobTypeId ||
       calendarDate(linked.AppointmentDate) !== calendarDate(jc.ReceiptDate)
     )
       throw new AppointmentError(
-        'This job card is linked to a CRO appointment. Its customer, registration, department and visit date must match that appointment.',
+        'This job card is linked to a CRO appointment. Its vehicle registration and visit date must match that appointment.',
         409,
       );
     return linked;
   }
-  if (!jc.EndUserID || !jc.VehicleRegNo || !jc.JobTypeId || !jc.ReceiptDate) return null;
+  if (!jc.VehicleRegNo || !jc.ReceiptDate) return null;
   const matched = (
     await new sql.Request(transaction)
-      .input('customer', sql.Int, jc.EndUserID)
       .input('reg', sql.NVarChar(150), registrationKey(jc.VehicleRegNo))
-      .input('department', sql.Int, jc.JobTypeId)
       .input('day', sql.Date, calendarDate(jc.ReceiptDate))
       .input('jc', sql.Int, jobCardId)
       .query(`UPDATE a WITH(UPDLOCK,HOLDLOCK) SET JobCardID=@jc,Status='Arrived',UpdatedAt=SYSUTCDATETIME()
             OUTPUT INSERTED.AppointmentID FROM dms_CRO_Appointments a
-            WHERE CustomerProfileID=@customer AND RegistrationKey=@reg AND JobTypeID=@department
-            AND AppointmentDate=@day AND Status='Scheduled'`)
+            WHERE RegistrationKey=@reg AND AppointmentDate=@day AND Status='Scheduled'`)
   ).recordset;
   return matched[0] || null;
 }

@@ -178,6 +178,7 @@
     "176_booking_month_locks.sql": "040b4e0575d5cb953205af3b8c2ee44656a5c41c3b4e1d74348ea4d75b793065",
     "177_vehicle_receipt_workflow.sql": "70172872bc6278e23b18b56fd86452829e9cd31877e567cdb7c5505447322d0b",
     "178_store_sale_care_off_report.sql": "03616d9a6b6417a5b750b1cc0b7df424f4b585fda7bdc7452cb4d134431a5bb3",
-    "179_cro_appointments.sql": "953006bbba2b493b0dd0b6af7be87480b3bef75e6ed4ee4719f40768d01c5584"
+    "179_cro_appointments.sql": "953006bbba2b493b0dd0b6af7be87480b3bef75e6ed4ee4719f40768d01c5584",
+    "180_cro_appointment_rescheduling.sql": "6061b124ae3f80888a9ddb325aa7f08838ae41af058335feae8cc11257f7ca9f"
   }
 }

@@ -8,7 +8,7 @@ import {
     UserSearch, GitBranch, Printer,
 } from 'lucide-react';
 import { PrintHeader } from './reports/ReportShell';
-
+import { useAuth } from '../context/AuthContext';
 const API = '/api';
 const fmtH = (h) => h == null ? '—' : `${Number(h).toFixed(1)}h`;
 const fmtN = (n) => Number(n || 0).toLocaleString('en-PK');
@@ -1058,6 +1058,7 @@ const Td = ({ children, align = 'left', mono, style = {} }) => (
 );
 
 export default function CROReports() {
+    const {hasPermission}=useAuth();
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <PrintHeader title="CRO Reports"
@@ -1075,7 +1076,10 @@ export default function CROReports() {
                 </div>
             </div>
 
-            <div className="card no-print"><Link to="/cro/appointment-reports">Appointment Arrivals &amp; Revenue - view daily arrivals and business from appointment job cards</Link></div>
+            <div className="card no-print">
+                {hasPermission('report:cro_appointment_arrivals')&&<p><Link to="/reports/cro/appointment-arrivals">Appointment Arrivals</Link></p>}
+                {hasPermission('report:cro_appointment_revenue')&&<p><Link to="/reports/cro/appointment-revenue">Appointment Revenue</Link></p>}
+            </div>
             <OpenDashboard />
             <AgedSLABreach />
             <ResolutionTimeByDept />

@@ -211,6 +211,10 @@ const SECTIONS = [
             { key: 'report:store_sale_tax_invoice_tracker', label: 'Store Sale Tax Invoice Tracker', kind: 'report' },
         ],
     },
+    { name: 'REPORTS - CUSTOMER RELATIONS (CRO)', items: [
+        { key:'report:cro_appointment_arrivals',label:'Appointment Arrivals',kind:'report' },
+        { key:'report:cro_appointment_revenue',label:'Appointment Revenue',kind:'report' },
+    ] },
     {
         name: 'REPORTS — SALES (VEHICLES)',
         items: [

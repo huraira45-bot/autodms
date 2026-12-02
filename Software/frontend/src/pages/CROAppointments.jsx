@@ -1,3 +1,4 @@
+import AppointmentRescheduleModal from '../components/AppointmentRescheduleModal';
 import axios from 'axios';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -26,7 +27,18 @@ const blank = () => ({
 });
 const errorText = (e) => e.response?.data?.error || e.message;
 const csvSafe = (value) => (/^[=+@\-\t\r]/.test(String(value || '')) ? "'" + value : value);
-export default function CROAppointments({ reportOnly = false }) {
+export default function CROAppointments({ reportKind = null }) {
+  const reportOnly = Boolean(reportKind),
+    revenueReport = reportKind === 'revenue';
+  const listApi = reportOnly
+    ? `/api/cro/reports/appointment-${revenueReport ? 'revenue' : 'arrivals'}`
+    : API;
+  const title = reportOnly
+    ? revenueReport
+      ? 'Appointment Revenue'
+      : 'Appointment Arrivals'
+    : 'CRO Appointments';
+  const [reschedule, setReschedule] = useState(null);
   const { hasPermission } = useAuth();
   useEffect(() => {
     const hadLandscape = document.body.classList.contains('print-landscape');
@@ -69,7 +81,7 @@ export default function CROAppointments({ reportOnly = false }) {
     setLoading(true);
     setError('');
     try {
-      const result = await axios.get(API, { params: filters, signal: controller.signal });
+      const result = await axios.get(listApi, { params: filters, signal: controller.signal });
       if (!controller.signal.aborted) setData(result.data);
     } catch (e) {
       if (!axios.isCancel(e)) {
@@ -79,7 +91,7 @@ export default function CROAppointments({ reportOnly = false }) {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [filters]);
+  }, [filters, listApi]);
   useEffect(() => {
     const timer = setTimeout(() => reload(), 200);
     return () => {
@@ -132,7 +144,7 @@ export default function CROAppointments({ reportOnly = false }) {
     try {
       await axios.post(API, { ...form, CampaignID: campaignVisit ? form.CampaignID : null });
       setNotice(
-        'Appointment saved. It will link automatically when the matching job card is created.',
+        'Appointment saved. No workshop customer or vehicle was created. The matching vehicle number and visit date will identify the appointed job card.',
       );
       setForm(blank());
       setSelected(false);
@@ -163,7 +175,7 @@ export default function CROAppointments({ reportOnly = false }) {
   }
   function exportCsv() {
     downloadCsv(
-      'cro-appointments.csv',
+      revenueReport ? 'appointment-revenue.csv' : 'appointment-arrivals.csv',
       [
         'Appointment',
         'Date',
@@ -177,7 +189,11 @@ export default function CROAppointments({ reportOnly = false }) {
         'Purpose',
         'Status',
         'Job card',
-        'Finalized net revenue',
+        ...(revenueReport ? ['Finalized net revenue'] : []),
+        'Previous appointment',
+        'Next appointment',
+        'Next appointment date',
+        'Next appointment time',
       ],
       data.rows.map((r) =>
         [
@@ -193,7 +209,11 @@ export default function CROAppointments({ reportOnly = false }) {
           r.Purpose,
           r.Status,
           r.JobCardNo,
-          r.Revenue,
+          ...(revenueReport ? [r.Revenue] : []),
+          r.PreviousAppointmentID,
+          r.NextAppointmentID,
+          r.NextVisitDate,
+          r.NextArrivalTime,
         ].map(csvSafe),
       ),
     );
@@ -203,16 +223,40 @@ export default function CROAppointments({ reportOnly = false }) {
     <div className="cro-appointments">
       <div className="card cro-appointment-toolbar no-print">
         <div>
-          <h2>{reportOnly ? 'Appointment Arrivals & Revenue' : 'CRO Appointments'}</h2>
+          <h2>{title}</h2>
           <p>Book workshop visits and track arrivals and the business they generate.</p>
         </div>
-        <Link
-          className="btn btn-secondary"
-          to={reportOnly ? '/cro/appointments' : '/cro/appointment-reports'}
-        >
-          {reportOnly ? 'Book appointments' : 'Arrival & revenue report'}
-        </Link>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {reportOnly && (
+            <Link className="btn btn-secondary" to="/module/reports">
+              All reports
+            </Link>
+          )}
+          {!reportOnly && hasPermission('report:cro_appointment_arrivals') && (
+            <Link className="btn btn-secondary" to="/reports/cro/appointment-arrivals">
+              Appointment Arrivals
+            </Link>
+          )}
+          {!reportOnly && hasPermission('report:cro_appointment_revenue') && (
+            <Link className="btn btn-secondary" to="/reports/cro/appointment-revenue">
+              Appointment Revenue
+            </Link>
+          )}
+        </div>
       </div>
+      {reschedule && (
+        <AppointmentRescheduleModal
+          appointment={reschedule}
+          onClose={() => setReschedule(null)}
+          onSaved={(result) => {
+            setReschedule(null);
+            setNotice(
+              `Next appointment APT-${result.AppointmentID} booked for ${result.AppointmentDate} at ${result.ArrivalTime}. The original no-show is kept in history.`,
+            );
+            reload();
+          }}
+        />
+      )}
       {error && (
         <div role="alert" className="cro-appt-error no-print">
           {error}
@@ -226,6 +270,11 @@ export default function CROAppointments({ reportOnly = false }) {
       {canWrite && (
         <form className="card no-print" onSubmit={save}>
           <h3>New appointment</h3>
+          <p>
+            These details are saved for the appointment only. Staff will create workshop customer
+            and vehicle records when the customer arrives. Vehicle number and visit date identify
+            the appointment.
+          </p>
           <label>
             Find workshop customer by name or vehicle registration
             <input
@@ -288,7 +337,8 @@ export default function CROAppointments({ reportOnly = false }) {
           </button>
           {selected && (
             <p className="cro-appt-notice">
-              Existing workshop customer selected. Their customer details will be kept.
+              Existing workshop customer selected. Their existing details are used as a reference;
+              no workshop data is changed.
             </p>
           )}
           <div className="cro-appt-grid">
@@ -494,21 +544,29 @@ export default function CROAppointments({ reportOnly = false }) {
         </button>
       </div>
       <PrintHeader
-        title="CRO Appointment Arrivals & Revenue"
+        title={title}
         filterSummary={`${filters.from} to ${filters.to} | ${options.departments.find((d) => String(d.JobCardTypeId) === filters.department)?.Title || 'All departments'} | ${filters.status || 'All statuses'}${filters.search ? ' | Search: ' + filters.search : ''}`}
       />
       <div className="card">
-        <h3>Arrivals & revenue</h3>
+        <h3>{reportOnly ? title : 'Appointments'}</h3>
         <p>
           {totals.appointments || 0} appointments | {totals.scheduled || 0} expected |{' '}
           {totals.arrived || 0} arrived | {totals.cancelled || 0} cancelled | {totals.noShow || 0}{' '}
-          no-show | {totals.finalizedJobs || 0} finalized job cards |{' '}
-          <strong>Net revenue PKR {fmt(totals.revenue)}</strong>
+          no-show{' '}
+          {revenueReport && (
+            <>
+              {' '}
+              | {totals.finalizedJobs || 0} finalized job cards |{' '}
+              <strong>Net revenue PKR {fmt(totals.revenue)}</strong>
+            </>
+          )}
         </p>
-        <p>
-          Revenue is net labour + parts + sublet after discounts, excluding tax, from finalized
-          linked job cards. Draft jobs show zero revenue. Dates filter the appointment date.
-        </p>
+        {revenueReport && (
+          <p>
+            Revenue is net labour + parts + sublet after discounts, excluding tax, from finalized
+            linked job cards. Draft jobs show zero revenue. Dates filter the appointment date.
+          </p>
+        )}
         {loading ? (
           <p className="no-print">Loading appointments...</p>
         ) : (
@@ -522,7 +580,7 @@ export default function CROAppointments({ reportOnly = false }) {
                     'Department / campaign',
                     'Purpose',
                     'Status / job card',
-                    'Net revenue (PKR)',
+                    ...(revenueReport ? ['Net revenue (PKR)'] : []),
                     ...(canWrite ? ['Actions'] : []),
                   ].map((h) => (
                     <th key={h} className={h === 'Actions' ? 'no-print' : ''}>
@@ -540,6 +598,12 @@ export default function CROAppointments({ reportOnly = false }) {
                       <strong>{r.ArrivalTime}</strong>
                       <br />
                       APT-{r.AppointmentID}
+                      {r.PreviousAppointmentID && (
+                        <>
+                          <br />
+                          <small>After no-show APT-{r.PreviousAppointmentID}</small>
+                        </>
+                      )}
                     </td>
                     <td>
                       <strong>{r.CustomerName}</strong>
@@ -570,6 +634,14 @@ export default function CROAppointments({ reportOnly = false }) {
                           {r.IsFinalized ? 'Finalized' : 'Draft'}
                         </>
                       )}
+                      {r.NextAppointmentID && (
+                        <>
+                          <br />
+                          <strong>Next: APT-{r.NextAppointmentID}</strong>
+                          <br />
+                          {r.NextVisitDate} {r.NextArrivalTime}
+                        </>
+                      )}
                       {r.CancellationReason && (
                         <>
                           <br />
@@ -577,7 +649,7 @@ export default function CROAppointments({ reportOnly = false }) {
                         </>
                       )}
                     </td>
-                    <td className="cro-appt-money">{fmt(r.Revenue)}</td>
+                    {revenueReport && <td className="cro-appt-money">{fmt(r.Revenue)}</td>}
                     {canWrite && (
                       <td className="no-print">
                         {r.Status === 'Scheduled' && (
@@ -590,9 +662,9 @@ export default function CROAppointments({ reportOnly = false }) {
                             </button>
                           </>
                         )}
-                        {r.Status === 'NoShow' && (
-                          <button disabled={saving} onClick={() => status(r, 'Scheduled')}>
-                            Restore appointment
+                        {r.Status === 'NoShow' && !r.NextAppointmentID && (
+                          <button disabled={saving} onClick={() => setReschedule(r)}>
+                            Reschedule
                           </button>
                         )}
                       </td>
@@ -601,7 +673,9 @@ export default function CROAppointments({ reportOnly = false }) {
                 ))}
                 {!data.rows.length && (
                   <tr>
-                    <td colSpan={canWrite ? 7 : 6}>No appointments in the selected period.</td>
+                    <td colSpan={5 + (revenueReport ? 1 : 0) + (canWrite ? 1 : 0)}>
+                      No appointments in the selected period.
+                    </td>
                   </tr>
                 )}
               </tbody>

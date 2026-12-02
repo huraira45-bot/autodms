@@ -1,40 +1,38 @@
-# CRO appointments
+﻿# CRO appointments and reports
 
-Open **CRM / CRO > CRO Appointments** to schedule a workshop visit. The separate **Appointment Arrivals & Revenue** screen is available in the same module and through CRO Reports.
+## Appointment entry
 
-Search existing workshop customers by customer name or vehicle registration. Results include saved workshop vehicles and registrations from previous job cards. Selecting a customer preserves their existing customer details. For a new customer, enter their name, vehicle model/name and registration; phone is optional. Saving creates the workshop customer and vehicle together with the appointment in one transaction.
+Open **CRM / CRO > CRO Appointments**. Search existing workshop customers by name or vehicle registration, or type the customer's name, phone, vehicle name/model and registration directly. Select workshop department, appointment date/time and purpose. Select a service campaign if relevant and valid on that appointment date.
 
-Select the required workshop Business Unit/department, appointment date and expected arrival time, and enter remarks/purpose. For campaign visits, select an active service campaign valid on the appointment date. Campaign selection records the purpose of the visit; it does not apply discounts automatically or bypass campaign eligibility checks.
+**Appointment entry never creates or edits workshop customers or workshop vehicles.** A selected existing customer is an optional reference only. Staff create workshop customer/vehicle data separately when the customer arrives.
 
-## Matching a job card
+Job cards match an appointment by **normalized vehicle registration and visit date**, independent of customer ID or job-card department. Spaces, hyphens and letter case are ignored. One Scheduled appointment is allowed per vehicle/date, preventing ambiguous automatic attribution. The appointment becomes Arrived and links to one job card; desk/tablet creation and desk saves claim the visit transactionally. Subsequent customer/department corrections are allowed, but changing the linked vehicle or visit date is refused. Existing appointment customers created under the previous behavior are retained; this update does not delete historical workshop records.
 
-A newly created desk or tablet job card automatically claims a Scheduled appointment when all four match:
+Appointment identification appears on workshop/tablet job-card screens and related work-order, estimate, credit, GST/PST, depreciation, QC and workshop gate-pass prints. Campaign selection records visit purpose; existing eligibility checks still determine discounts when applying a campaign to the job card.
 
-- Workshop customer ID.
-- Vehicle registration (case, spaces and hyphens ignored).
-- Job card ReceiptDate calendar date.
-- Workshop Business Unit/department.
+## No-show rescheduling
 
-The appointment becomes Arrived and stores the JobCardID. Claiming runs inside the job-card save transaction with database locking; one appointment cannot credit two job cards. Only one Scheduled appointment can exist for the same customer, registration, department and day. Cancelled/no-show appointments are excluded from matching. A linked job card cannot silently change its customer, registration, department or visit date. Existing job cards are not backfilled merely because someone schedules a later appointment.
+Mark a Scheduled appointment **No-show**, then select **Reschedule**. Enter the next appointment date and time and choose a campaign valid on the new date, or No campaign. The next visit must be later than the missed visit.
 
-The desk form shows a matching appointment before saving. Appointment identification appears on job-card/work-order prints, tablet estimate prints, credit invoices, GST and PST invoices, depreciation invoices, QC checksheets and workshop gate passes. The tablet job-card screen also shows the appointment. Unsigned tablet estimates show the appointment matching their creation date; after signing, the persisted job-card link is used.
+The original appointment stays NoShow with its original date/time. A new Scheduled appointment links back to it, preserving attendance history. The old row shows its next appointment number/date/time; the next row identifies the original no-show. A no-show can have only one next appointment. If that next visit is also missed, it can be marked NoShow and rescheduled in turn. Duplicate or already-arrived visits cannot be rescheduled.
 
-## Reports
+## Separate reports and permissions
 
-The arrival report defaults to today in Asia/Karachi. Filter an appointment date range, department, status and customer/registration/phone text. It lists expected arrival time, customer and vehicle, purpose, campaign, status and linked job card. The same result can be printed on A4 landscape or exported to CSV.
+Both reports are under **Reports > Customer Relations (CRO)**, with independent controls in **Admin Rights > REPORTS - CUSTOMER RELATIONS (CRO)**:
 
-Revenue is net labour plus parts plus sublet after discounts, excluding tax, from finalized linked job cards. Draft jobs contribute zero revenue. Each job card is attributed once. This is workshop business generated, not profit or cash collected. Dates filter the appointment date, rather than invoice finalization date.
+| Report | Route | Permission |
+| --- | --- | --- |
+| Appointment Arrivals | `/reports/cro/appointment-arrivals` | `report:cro_appointment_arrivals` |
+| Appointment Revenue | `/reports/cro/appointment-revenue` | `report:cro_appointment_revenue` |
 
-Scheduled appointments may be cancelled with a reason or marked NoShow. A no-show can be restored if there is no conflicting Scheduled appointment. Linked Arrived appointments cannot be cancelled through this screen.
+Grant either report or both. CRO Appointments, CRO Workspace, CRO Admin and legacy CRO Reports permissions do not implicitly grant these new report permissions. Administrator retains the normal role bypass. Migration 180 initially grants both report keys only to Administrator.
 
-## Access and deployment
+Arrivals shows customers expected by date/time, department, campaign, purpose, visit status and follow-up details. **It does not query financial lines or return revenue values**, even if a caller supplies a revenue flag. The appointment management screen likewise contains no revenue fields.
 
-`cro_appointments` is available in Admin Rights. CRO Workspace and CRO Admin permissions also permit scheduling; CRO Reports grants read-only access. Workshop job-card permissions permit the matching preview. Every endpoint enforces its permission on the server; Administrator bypass follows existing middleware.
+Revenue shows finalized linked job-card net labour, parts and sublet business after discounts, excluding tax. Draft jobs contribute zero. This measures invoiced workshop business, not cash collection or profit. Appointment dates control the date filters. Both reports support date range, department/status and customer/registration/phone search, CSV and A4 landscape printing. Neither report contains the appointment creation form. The old combined-report URL redirects to Arrivals and enforces the new permission.
 
-Apply only `179_cro_appointments.sql` before restarting the updated backend. The migration is additive/idempotent and adds the appointment table, constraints, lookup indexes and Administrator's appointment permission. No historical appointments are fabricated, and no financial records are changed.
+## Deployment and verification
 
-## Verification
+Apply only `180_cro_appointment_rescheduling.sql` before restarting this version. It makes appointment customer references optional, replaces the Scheduled vehicle/day unique key, adds follow-up links, and grants the two report permissions to Administrator. It makes no accounting postings and does not write workshop customer or vehicle records. Conflicting existing Scheduled vehicle/day duplicates must be reviewed before migration.
 
-30 focused tests cover payload validation, invalid calendar dates/times, matching identities, idempotence, cancellation restrictions, campaign validity and revenue. The complete backend suite passed (64 suites, 1,247 tests). A local SQL integration transaction verified creating a customer/vehicle/appointment, matching a visit once, excluding a wrong date, finalized revenue and protected identity changes; all fixtures and DDL were rolled back and finance checksums stayed unchanged. An isolated browser check exercised the built React entry screen and report using mock data, and generated a multipage A4 PDF. No production test appointments were inserted.
-
-New appointment files pass ESLint. The repository lint gate still reports the pre-existing BookingPaymentReport.jsx option-loading effect issue; that report and the lint baseline were not changed.
+Unit tests cover separate route-level permissions, absence of financial data in arrivals, no workshop customer/vehicle creation, vehicle/date matching, rescheduling guards, campaign validity and duplicate rollback. A local SQL rollback integration verifies nullable-customer appointment entry, unchanged workshop checksums, matching an independently selected workshop customer by registration, no-show history preservation, next-visit linking and unchanged accounting. Isolated browser checks cover the rescheduling dialog, saved next date/time and arrivals-only versus revenue-only users. No production test appointments are created.

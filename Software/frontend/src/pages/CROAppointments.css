@@ -1,3 +1,7 @@
+.cro-appointments {
+  min-width: 0;
+  width: 100%;
+}
 .cro-appointments h2,
 .cro-appointments h3 {
   margin: 0 0 8px;
@@ -86,6 +90,7 @@
 .cro-appt-table table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
 }
 .cro-appt-table th,
 .cro-appt-table td {
@@ -161,4 +166,24 @@
   .cro-appointments p {
     font-size: 9pt;
   }
+}
+
+.cro-appt-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+.cro-appt-modal {
+  width: 520px;
+  max-width: 100%;
+  max-height: 90vh;
+  overflow: auto;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 12px 40px #0004;
 }
