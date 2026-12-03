@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { Truck } from 'lucide-react';
 import ReportShell, { TH, TD } from './ReportShell';
+import { useAuth } from '../../context/AuthContext';
+import RestoreVehicleSwapDialog from '../sales/RestoreVehicleSwapDialog';
 const safe = (v) => (/^[=+\-@\t\r]/.test(String(v || '')) ? "'" + v : (v ?? ''));
 function Controls({ params, updateParam }) {
   const [search, setSearch] = useState(params.search || '');
@@ -59,6 +61,9 @@ export default function VehicleSwapReport() {
     day: '2-digit',
   }).format(new Date());
   const [error, setError] = useState('');
+  const [restoring, setRestoring] = useState(null);
+  const { hasModule } = useAuth();
+  const canRestore = hasModule('sales_admin_settings') || hasModule('sales_master_settlement');
   async function download(row, doc) {
     try {
       setError('');
@@ -85,9 +90,19 @@ export default function VehicleSwapReport() {
           {error}
         </div>
       )}
+      {restoring && (
+        <RestoreVehicleSwapDialog
+          item={restoring.row}
+          onClose={() => setRestoring(null)}
+          onSaved={() => {
+            restoring.reload();
+            setRestoring(null);
+          }}
+        />
+      )}
       <ReportShell
         title="Swapped Vehicles"
-        subtitle="Open Allocation vehicles removed from stock by swap. Dates use Pakistan time."
+        subtitle="Swap history by swap date, including vehicles restored to stock. Dates use Pakistan time."
         icon={Truck}
         endpoint="sales/vehicle-swaps"
         defaultParams={{ from: today.slice(0, 8) + '01', to: today }}
@@ -105,6 +120,10 @@ export default function VehicleSwapReport() {
             'Recorded by',
             'Remarks',
             'Supporting documents',
+            'Swap status',
+            'Restored at (Pakistan)',
+            'Restored by',
+            'Restoration reason',
           ],
           rows: data.rows.map((r) =>
             [
@@ -117,13 +136,17 @@ export default function VehicleSwapReport() {
               r.ActorName,
               r.Remarks,
               r.documents.map((d) => d.OriginalFileName).join('; '),
+              r.RestoredAtUtc ? 'Restored to stock' : 'Swapped',
+              r.RestoredAt,
+              r.RestoredByName,
+              r.RestoreReason,
             ].map(safe),
           ),
         })}
       >
-        {(data) => (
+        {(data, { reload }) => (
           <>
-            <p>{data.total} swapped vehicles</p>
+            <p>{data.total} swap records</p>
             <div className="card vehicle-swaps-report">
               <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
                 <thead>
@@ -134,7 +157,7 @@ export default function VehicleSwapReport() {
                       'Model / variant',
                       'Color',
                       'Recorded by',
-                      'Remarks',
+                      'Remarks / restoration',
                       'Supporting documents',
                     ].map((h) => (
                       <TH key={h}>{h}</TH>
@@ -144,7 +167,22 @@ export default function VehicleSwapReport() {
                 <tbody>
                   {data.rows.map((r) => (
                     <tr key={r.SwapID}>
-                      <TD>{r.SwappedAt.replace('T', ' ')}</TD>
+                      <TD>
+                        {r.SwappedAt.replace('T', ' ')}
+                        <br />
+                        <strong>{r.RestoredAtUtc ? 'Restored to stock' : 'Swapped'}</strong>
+                        {canRestore && !r.RestoredAtUtc && r.VehicleStatus === 'Swapped' && (
+                          <div className="no-print">
+                            <button
+                              type="button"
+                              className="erp-btn erp-btn-sm"
+                              onClick={() => setRestoring({ row: r, reload })}
+                            >
+                              Restore to Stock
+                            </button>
+                          </div>
+                        )}
+                      </TD>
                       <TD>
                         {r.ChasisNo}
                         <br />
@@ -157,7 +195,19 @@ export default function VehicleSwapReport() {
                       </TD>
                       <TD>{r.Color}</TD>
                       <TD>{r.ActorName}</TD>
-                      <TD>{r.Remarks}</TD>
+                      <TD>
+                        {r.Remarks}
+                        {r.RestoredAtUtc && (
+                          <div>
+                            <strong>Restored: </strong>
+                            {r.RestoredAt?.replace('T', ' ')}
+                            <br />
+                            {r.RestoredByName}
+                            <br />
+                            {r.RestoreReason}
+                          </div>
+                        )}
+                      </TD>
                       <TD>
                         {r.documents.map((d) => (
                           <div key={d.DocumentID}>

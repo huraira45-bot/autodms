@@ -92,6 +92,7 @@ router.delete('/variants/:id',     requireAny('sales_admin_settings'), cat.delet
 
 // Vehicles
 router.post('/vehicles/:id/swap', requireAnyAccess('sales_admin_settings','sales_master_settlement'), withUploadErrors(uploadSalesDoc.array('files',10)), swaps.create);
+router.post('/vehicle-swaps/:swapId/restore', requireAnyAccess('sales_admin_settings','sales_master_settlement'), swaps.restore);
 router.get('/vehicle-swaps/:swapId/documents/:documentId/download', requireAnyAccess(...SALES_READERS,'report:vehicle_swaps'), swaps.download);
 router.get(   '/vehicles',         requireAny(...SALES_READERS),       cat.listVehicles);
 router.get('/vehicles/booking-options', requireAny('sales_admin_settings','sales_master_settlement'), cat.receiptBookingOptions);

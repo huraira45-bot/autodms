@@ -181,6 +181,7 @@
     "179_cro_appointments.sql": "953006bbba2b493b0dd0b6af7be87480b3bef75e6ed4ee4719f40768d01c5584",
     "180_cro_appointment_rescheduling.sql": "6061b124ae3f80888a9ddb325aa7f08838ae41af058335feae8cc11257f7ca9f",
     "181_vehicle_receipt_delivery_documents.sql": "d30cb43c49b407a2699bcdf419d10d6d1bd77645c3919adeeb1e8b4329e2f1bc",
-    "182_vehicle_swaps.sql": "bc2dfed8ee98347f7e171e917295e6e1f8abbb849be00ac692b21e7625543d83"
+    "182_vehicle_swaps.sql": "bc2dfed8ee98347f7e171e917295e6e1f8abbb849be00ac692b21e7625543d83",
+    "183_vehicle_swap_restoration.sql": "1742c159496dff28f5de118879b26b14f80dca1b16348e05d50e6ca040be24fe"
   }
 }

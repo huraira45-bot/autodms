@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { sql, getPool } = require('../config/db');
 const { UPLOAD_DIR } = require('../middleware/salesUpload');
-const { swapVehicle } = require('../services/vehicleSwapService');
+const { swapVehicle, restoreVehicleSwap } = require('../services/vehicleSwapService');
 const { filters } = require('../services/vehicleMovementReportsService');
 exports.create = async (req, res) => {
   try {
@@ -15,6 +15,15 @@ exports.create = async (req, res) => {
       .status(
         e.statusCode || (e.number === 1205 || e.number === 2627 || e.number === 51068 ? 409 : 500),
       )
+      .json({ error: e.message });
+  }
+};
+exports.restore = async (req, res) => {
+  try {
+    res.json(await restoreVehicleSwap(Number(req.params.swapId), req.body || {}, req.user));
+  } catch (e) {
+    res
+      .status(e.statusCode || ([1205, 2601, 2627, 51068].includes(e.number) ? 409 : 500))
       .json({ error: e.message });
   }
 };
@@ -32,7 +41,8 @@ exports.report = async (req, res) => {
       .input('from', sql.Date, f.from)
       .input('until', sql.Date, f.until)
       .input('search', sql.NVarChar(302), '%' + f.search.replace(/[~%_[]/g, '~$&') + '%')
-      .query(`SELECT s.SwapID,s.VehicleID,CONVERT(char(19),s.SwappedAt,126) SwappedAt,s.Remarks,s.ActorName,s.RecordedAtUtc,
+      .query(`SELECT s.SwapID,s.VehicleID,CONVERT(char(19),s.SwappedAt,126) SwappedAt,s.Remarks,s.ActorName,s.RecordedAtUtc,s.RestoredAtUtc,s.RestoreReason,s.RestoredByName,
+        CONVERT(char(19),DATEADD(hour,5,s.RestoredAtUtc),126) RestoredAt, v.Status VehicleStatus,
         v.ChasisNo,v.EngineNo,v.Color,v.InTransitAt,v.ReceivedAt,m.ModelName,vr.VariantName,
         d.DocumentID,d.OriginalFileName
         FROM dms_VehicleSwaps s JOIN dms_Vehicle v ON v.VehicleID=s.VehicleID
