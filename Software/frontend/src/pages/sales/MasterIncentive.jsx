@@ -1,3 +1,4 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { TrendingUp, Wallet, Clock, Plus, X, FileCheck2, RotateCcw, Loader2, ReceiptText, ShoppingCart, Check } from 'lucide-react';
@@ -20,6 +21,7 @@ const STATUS_STYLE = {
 };
 
 export default function MasterIncentive() {
+    const salesAccess=useSalesAccess('master_incentive');
     const { notify, confirm } = useFeedback();
     const [summary, setSummary]   = useState(null);
     const [accruals, setAccruals] = useState([]);
@@ -46,7 +48,7 @@ export default function MasterIncentive() {
         setBusy(false);
     }, [showAll, notify]);
 
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => {const timer=setTimeout(load,0);return()=>clearTimeout(timer);}, [load]);
 
     const onCertReceived = async (rcpt) => {
         const cref = window.prompt('WHT certificate reference (optional):', rcpt.CertificateRef || '');
@@ -96,7 +98,7 @@ export default function MasterIncentive() {
                     <h3 style={{ margin: 0 }}>{showAll ? 'All Master Accruals' : 'Open Accruals (awaiting Master payment)'}</h3>
                     <div style={{ display: 'flex', gap: 8 }}>
                         {accruals.some(a => ['Accrued', 'PartiallyDisbursed'].includes(a.Status)) && (
-                            <button onClick={() => setBulkOpen(true)}
+                            <button disabled={!salesAccess.allows('insert')} onClick={() => setBulkOpen(true)}
                                 style={{ padding: '6px 12px', background: '#15803d', color: 'white', border: 'none', borderRadius: 6, fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
                                 <ShoppingCart size={14} /> Record Monthly Payment
                             </button>
@@ -143,7 +145,7 @@ export default function MasterIncentive() {
                                         <td style={{...td, color: '#64748b', fontSize: '0.78rem'}}>{dt(a.AccruedAt)}</td>
                                         <td style={td}>
                                             {open && (!a.MasterRateID || a.AccrualVoucherStatus === 'Posted') && (
-                                                <button onClick={() => setReceiptFor(a)}
+                                                <button disabled={!salesAccess.allows('insert')} onClick={() => setReceiptFor(a)}
                                                     style={{ padding: '4px 8px', background: '#15803d', color: 'white', border: 'none', borderRadius: 4, fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
                                                     <Plus size={11} /> Record Receipt
                                                 </button>
@@ -204,12 +206,12 @@ export default function MasterIncentive() {
                                         <td style={td}>
                                             <div style={{ display: 'flex', gap: 4 }}>
                                                 {r.Status === 'PendingCert' && (
-                                                    <button onClick={() => onCertReceived(r)} title="Mark certificate received"
+                                                    <button disabled={!salesAccess.allows('edit')} onClick={() => onCertReceived(r)} title="Mark certificate received"
                                                         style={{ padding: 4, background: 'transparent', border: 'none', cursor: 'pointer', color: '#1d4ed8' }}>
                                                         <FileCheck2 size={14} />
                                                     </button>
                                                 )}
-                                                <button onClick={() => onRevoke(r)} title="Reverse this receipt"
+                                                <button disabled={!salesAccess.allows('delete')} onClick={() => onRevoke(r)} title="Reverse this receipt"
                                                     style={{ padding: 4, background: 'transparent', border: 'none', cursor: 'pointer', color: '#b91c1c' }}>
                                                     <RotateCcw size={14} />
                                                 </button>

@@ -1,3 +1,4 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { Users, Target, Plus, X, Loader2, UserMinus } from 'lucide-react';
@@ -9,6 +10,7 @@ const fmt = (n) => Number(n || 0).toLocaleString('en-PK', { minimumFractionDigit
 const dt  = (d) => d ? new Date(d).toLocaleDateString('en-PK') : '';
 
 export default function HierarchyTargets() {
+    const salesAccess=useSalesAccess('hierarchy');
     const { notify, confirm } = useFeedback();
     const [tab, setTab]         = useState('hierarchy');
     const [assignments, setAssignments] = useState([]);
@@ -26,7 +28,7 @@ export default function HierarchyTargets() {
                 axios.get('/api/sales/hierarchy/assignments'),
                 axios.get('/api/sales/targets'),
                 axios.get('/api/sales/targets/performance'),
-                axios.get('/api/employees').catch(() => ({ data: [] })),
+                axios.get('/api/sales/staff-options').catch(() => ({ data: [] })),
             ]);
             setAssignments(a.data || []);
             setTargets(t.data || []);
@@ -36,7 +38,7 @@ export default function HierarchyTargets() {
         setBusy(false);
     }, [notify]);
 
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
 
     const endAssignment = async (a) => {
         const ok = await confirm({ title: 'End assignment?', message: `${a.EmployeeName} → ${a.HierarchyRole}`, confirmLabel: 'END', tone: 'danger' });
@@ -67,7 +69,7 @@ export default function HierarchyTargets() {
                 <div className="card">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                         <h3 style={{ margin: 0 }}>Active Assignments</h3>
-                        <button onClick={() => setShowAssignModal(true)} className="btn">
+                        <button disabled={!salesAccess.allows('insert')} onClick={() => setShowAssignModal(true)} className="btn">
                             <Plus size={14} /> Assign Role
                         </button>
                     </div>
@@ -89,7 +91,7 @@ export default function HierarchyTargets() {
                                     </td>
                                     <td style={{...td, color: '#64748b'}}>{dt(a.AssignedAt)}</td>
                                     <td style={td}>
-                                        <button onClick={() => endAssignment(a)} title="End assignment" style={{ padding: 4, background: 'transparent', border: 'none', cursor: 'pointer', color: '#b91c1c' }}>
+                                        <button disabled={!salesAccess.allows('edit')} onClick={() => endAssignment(a)} title="End assignment" style={{ padding: 4, background: 'transparent', border: 'none', cursor: 'pointer', color: '#b91c1c' }}>
                                             <UserMinus size={14} />
                                         </button>
                                     </td>
@@ -107,7 +109,7 @@ export default function HierarchyTargets() {
                 <div className="card">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                         <h3 style={{ margin: 0 }}>Active Targets</h3>
-                        <button onClick={() => setShowTargetModal(true)} className="btn">
+                        <button disabled={!salesAccess.allows('insert')} onClick={() => setShowTargetModal(true)} className="btn">
                             <Plus size={14} /> Set Target
                         </button>
                     </div>

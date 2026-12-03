@@ -1,0 +1,496 @@
+{
+  "marker": "sales_individual_access",
+  "forms": [
+    {
+      "id": "models",
+      "key": "sales_form_models",
+      "label": "Models",
+      "nav": "s-models",
+      "path": "/sales/models",
+      "legacy": {
+        "view": [
+          "sales_executive",
+          "sales_agm",
+          "sales_gm",
+          "sales_admin_pricing",
+          "sales_admin_settings",
+          "sales_master_settlement",
+          "sales_reports"
+        ],
+        "insert": ["sales_admin_settings"],
+        "edit": ["sales_admin_settings"],
+        "delete": ["sales_admin_settings"]
+      }
+    },
+    {
+      "id": "variants",
+      "key": "sales_form_variants",
+      "label": "Variants",
+      "nav": "s-variants",
+      "path": "/sales/variants",
+      "legacy": {
+        "view": [
+          "sales_executive",
+          "sales_agm",
+          "sales_gm",
+          "sales_admin_pricing",
+          "sales_admin_settings",
+          "sales_master_settlement",
+          "sales_reports"
+        ],
+        "insert": ["sales_admin_settings"],
+        "edit": ["sales_admin_settings"],
+        "delete": ["sales_admin_settings"]
+      }
+    },
+    {
+      "id": "inventory",
+      "key": "sales_form_inventory",
+      "label": "Vehicle Inventory",
+      "nav": "s-inv",
+      "path": "/sales/inventory",
+      "legacy": {
+        "view": [
+          "sales_executive",
+          "sales_agm",
+          "sales_gm",
+          "sales_admin_pricing",
+          "sales_admin_settings",
+          "sales_master_settlement",
+          "sales_reports"
+        ],
+        "insert": ["sales_admin_settings", "sales_master_settlement"],
+        "edit": ["sales_admin_settings", "sales_master_settlement"],
+        "delete": ["sales_admin_settings"]
+      }
+    },
+    {
+      "id": "bookings",
+      "key": "sales_form_bookings",
+      "label": "Bookings",
+      "nav": "s-book",
+      "path": "/sales/bookings",
+      "legacy": {
+        "view": [
+          "sales_executive",
+          "sales_agm",
+          "sales_gm",
+          "sales_admin_pricing",
+          "sales_admin_settings",
+          "sales_master_settlement",
+          "sales_reports"
+        ],
+        "insert": [
+          "sales_executive",
+          "sales_agm",
+          "sales_gm",
+          "sales_admin_pricing",
+          "sales_admin_settings",
+          "sales_master_settlement",
+          "sales_reports"
+        ],
+        "edit": ["sales_executive", "sales_agm", "sales_gm", "sales_admin_settings"],
+        "delete": ["sales_executive", "sales_agm", "sales_gm", "sales_admin_pricing"]
+      }
+    },
+    {
+      "id": "inquiries",
+      "key": "sales_form_inquiries",
+      "label": "Sales Inquiries",
+      "nav": "s-inq",
+      "path": "/sales/inquiries",
+      "legacy": {
+        "view": [
+          "sales_executive",
+          "sales_agm",
+          "sales_gm",
+          "sales_admin_pricing",
+          "sales_admin_settings",
+          "sales_master_settlement",
+          "sales_reports"
+        ],
+        "insert": [],
+        "edit": ["sales_executive", "sales_agm", "sales_gm", "sales_admin_settings"],
+        "delete": []
+      }
+    },
+    {
+      "id": "negotiations",
+      "key": "sales_form_negotiations",
+      "label": "Negotiations",
+      "nav": "s-neg",
+      "path": "/sales/negotiations",
+      "legacy": {
+        "view": ["sales_admin_pricing", "sales_gm", "sales_reports"],
+        "insert": [],
+        "edit": ["sales_admin_pricing"],
+        "delete": []
+      }
+    },
+    {
+      "id": "cancellations",
+      "key": "sales_form_cancellations",
+      "label": "Cancellations",
+      "nav": "s-cancel",
+      "path": "/sales/cancellations",
+      "legacy": {
+        "view": [
+          "sales_executive",
+          "sales_agm",
+          "sales_gm",
+          "sales_admin_pricing",
+          "sales_admin_settings",
+          "sales_master_settlement",
+          "sales_reports",
+          "am_approve",
+          "admin_unfinalize"
+        ],
+        "insert": [],
+        "edit": ["am_approve", "admin_unfinalize", "sales_admin_settings"],
+        "delete": []
+      }
+    },
+    {
+      "id": "payment_voids",
+      "key": "sales_form_payment_voids",
+      "label": "Payment Voids",
+      "nav": "s-payvoid",
+      "path": "/sales/payment-voids",
+      "legacy": {
+        "view": [
+          "sales_executive",
+          "sales_agm",
+          "sales_gm",
+          "sales_admin_pricing",
+          "sales_admin_settings",
+          "sales_master_settlement",
+          "sales_reports",
+          "am_approve",
+          "admin_unfinalize"
+        ],
+        "insert": [],
+        "edit": ["am_approve", "admin_unfinalize", "sales_admin_settings"],
+        "delete": []
+      }
+    },
+    {
+      "id": "historical",
+      "key": "sales_form_historical",
+      "label": "Historical / Extreme Historical Booking",
+      "nav": "s-histbook",
+      "path": "/sales/historical-booking",
+      "legacy": {
+        "view": ["sales_admin_settings", "sales_gm"],
+        "insert": ["sales_admin_settings", "sales_gm"],
+        "edit": ["sales_admin_settings", "sales_gm"],
+        "delete": []
+      }
+    },
+    {
+      "id": "historical_links",
+      "key": "sales_form_historical_links",
+      "label": "Historical Payment Links",
+      "nav": "s-histlink",
+      "path": "/sales/historical-links",
+      "legacy": {
+        "view": ["sales_admin_settings", "sales_gm", "sales_agm"],
+        "insert": ["sales_admin_settings", "sales_gm"],
+        "edit": ["sales_admin_settings", "sales_gm"],
+        "delete": ["sales_admin_settings", "sales_gm"]
+      }
+    },
+    {
+      "id": "incentive_policies",
+      "key": "sales_form_incentive_policies",
+      "label": "Incentive Policies",
+      "nav": "s-inc-pol",
+      "path": "/sales/incentive-policies",
+      "legacy": {
+        "view": ["sales_admin_settings", "sales_gm", "sales_reports"],
+        "insert": ["sales_admin_settings"],
+        "edit": ["sales_admin_settings"],
+        "delete": ["sales_admin_settings"]
+      }
+    },
+    {
+      "id": "incentive_disbursement",
+      "key": "sales_form_incentive_disbursement",
+      "label": "Incentive Disbursement",
+      "nav": "s-inc-disb",
+      "path": "/sales/incentive-disbursement",
+      "legacy": {
+        "view": ["sales_admin_settings", "sales_gm", "sales_reports"],
+        "insert": ["sales_admin_settings"],
+        "edit": ["sales_admin_settings"],
+        "delete": []
+      }
+    },
+    {
+      "id": "master_incentive",
+      "key": "sales_form_master_incentive",
+      "label": "Master Incentive",
+      "nav": "s-mst-inc",
+      "path": "/sales/master-incentive",
+      "legacy": {
+        "view": ["sales_admin_settings", "sales_master_settlement", "sales_gm", "sales_reports"],
+        "insert": ["sales_admin_settings", "sales_master_settlement"],
+        "edit": ["sales_admin_settings", "sales_master_settlement"],
+        "delete": ["sales_admin_settings", "sales_master_settlement"]
+      }
+    },
+    {
+      "id": "master_rates",
+      "key": "sales_form_master_rates",
+      "label": "Master Incentive Rates",
+      "nav": "s-mst-rates",
+      "path": "/sales/master-incentive-rates",
+      "legacy": {
+        "view": ["sales_admin_settings", "sales_master_settlement", "sales_gm", "sales_reports"],
+        "insert": ["sales_admin_settings"],
+        "edit": ["sales_admin_settings"],
+        "delete": []
+      }
+    },
+    {
+      "id": "recovery",
+      "key": "sales_form_recovery",
+      "label": "Sales Recovery",
+      "nav": "s-recov",
+      "path": "/sales/recovery",
+      "legacy": {
+        "view": [
+          "sales_recovery",
+          "sales_admin_settings",
+          "sales_gm",
+          "sales_agm",
+          "sales_reports"
+        ],
+        "insert": ["sales_recovery", "sales_admin_settings", "sales_gm"],
+        "edit": ["sales_recovery", "sales_admin_settings", "sales_gm"],
+        "delete": ["admin_unfinalize", "sales_admin_settings"]
+      }
+    },
+    {
+      "id": "draft_vouchers",
+      "key": "sales_form_draft_vouchers",
+      "label": "Draft Vouchers",
+      "nav": "s-draft-vou",
+      "path": "/sales/draft-vouchers",
+      "legacy": {
+        "view": ["sales_admin_settings", "sales_master_settlement", "sales_gm"],
+        "insert": [],
+        "edit": ["sales_admin_settings", "sales_master_settlement"],
+        "delete": []
+      }
+    },
+    {
+      "id": "hierarchy",
+      "key": "sales_form_hierarchy",
+      "label": "Hierarchy & Targets",
+      "nav": "s-targets",
+      "path": "/sales/hierarchy-targets",
+      "legacy": {
+        "view": ["sales_hierarchy", "sales_admin_settings", "sales_gm", "sales_reports"],
+        "insert": ["sales_hierarchy", "sales_admin_settings", "sales_gm"],
+        "edit": ["sales_hierarchy", "sales_admin_settings", "sales_gm"],
+        "delete": []
+      }
+    },
+    {
+      "id": "executives",
+      "key": "sales_form_executives",
+      "label": "Sales Executives",
+      "nav": "s-executives",
+      "path": "/sales/executives",
+      "legacy": {
+        "view": ["sales_admin_settings"],
+        "insert": [],
+        "edit": ["sales_admin_settings"],
+        "delete": []
+      }
+    },
+    {
+      "id": "cancelled_bookings",
+      "key": "sales_form_cancelled_bookings",
+      "label": "Cancelled Bookings",
+      "nav": "s-cancelled-book",
+      "path": "/sales/cancelled-bookings",
+      "legacy": {
+        "view": [
+          "sales_executive",
+          "sales_agm",
+          "sales_gm",
+          "sales_admin_pricing",
+          "sales_admin_settings",
+          "sales_master_settlement",
+          "sales_reports"
+        ],
+        "insert": [],
+        "edit": [],
+        "delete": []
+      }
+    }
+  ],
+  "reports": [
+    {
+      "id": "vehicle_deliveries",
+      "key": "report:vehicle_deliveries",
+      "label": "Vehicle Deliveries - Daily & Monthly",
+      "nav": "r-s-deliveries",
+      "path": "/reports/sales/vehicle-deliveries",
+      "legacy": "report:booking_register"
+    },
+    {
+      "id": "booking_register",
+      "key": "report:booking_register",
+      "label": "Booking Register",
+      "nav": "r-s-book",
+      "path": "/reports/sales/booking-register",
+      "legacy": "report:booking_register"
+    },
+    {
+      "id": "cancelled_booking_register",
+      "key": "report:cancelled_booking_register",
+      "label": "Cancelled Booking Register",
+      "nav": "r-s-cancel",
+      "path": "/reports/sales/cancelled-booking-register",
+      "legacy": "report:booking_register"
+    },
+    {
+      "id": "booking_pipeline",
+      "key": "report:booking_pipeline",
+      "label": "Booking Pipeline",
+      "nav": "r-s-pipeline",
+      "path": "/sales/reports?tab=pipeline",
+      "legacy": "report:booking_pipeline"
+    },
+    {
+      "id": "customer_balances",
+      "key": "report:customer_balances",
+      "label": "Customer Balance Payments",
+      "nav": "r-s-bal",
+      "path": "/reports/sales/customer-balances",
+      "legacy": "report:booking_register"
+    },
+    {
+      "id": "booking_payments",
+      "key": "report:booking_payments",
+      "label": "Booking Payment Status",
+      "nav": "r-s-payments",
+      "path": "/reports/sales/booking-payments",
+      "legacy": "report:booking_register"
+    },
+    {
+      "id": "account_bookings",
+      "key": "report:account_bookings",
+      "label": "Account Booking Links",
+      "nav": "r-s-account-bookings",
+      "path": "/reports/sales/account-bookings",
+      "legacy": "report:booking_register"
+    },
+    {
+      "id": "customer_advances_aging",
+      "key": "report:customer_advances_aging",
+      "label": "Customer Advances Aging",
+      "nav": "r-s-adv",
+      "path": "/reports/sales/customer-advances-aging",
+      "legacy": "report:customer_advances_aging"
+    },
+    {
+      "id": "booking_account_reconciliation",
+      "key": "report:booking_account_reconciliation",
+      "label": "Booking Account Reconciliation",
+      "nav": "r-s-recon",
+      "path": "/sales/reports?tab=bvrRecon",
+      "legacy": "report:booking_account_reconciliation"
+    },
+    {
+      "id": "vehicle_swaps",
+      "key": "report:vehicle_swaps",
+      "label": "Swapped Vehicles",
+      "nav": "r-s-swaps",
+      "path": "/reports/sales/vehicle-swaps",
+      "legacy": "report:vehicle_swaps"
+    },
+    {
+      "id": "gr_report",
+      "key": "report:gr_report",
+      "label": "GR Report",
+      "nav": "r-s-gr",
+      "path": "/reports/sales/gr-report",
+      "legacy": "report:vehicle_gr"
+    },
+    {
+      "id": "gi_report",
+      "key": "report:gi_report",
+      "label": "GI Report",
+      "nav": "r-s-gi",
+      "path": "/reports/sales/gi-report",
+      "legacy": "report:vehicle_gi"
+    },
+    {
+      "id": "vehicle_inventory",
+      "key": "report:vehicle_inventory",
+      "label": "Vehicle Inventory",
+      "nav": "r-s-inv",
+      "path": "/reports/sales/vehicle-inventory",
+      "legacy": "report:vehicle_inventory"
+    },
+    {
+      "id": "vehicle_stock_allocation",
+      "key": "report:vehicle_stock_allocation",
+      "label": "Vehicle Stock Allocation",
+      "nav": "r-s-stock-allocation",
+      "path": "/reports/sales/vehicle-stock-allocation",
+      "legacy": "report:vehicle_inventory"
+    },
+    {
+      "id": "vehicle_inventory_by_variant",
+      "key": "report:vehicle_inventory_by_variant",
+      "label": "Vehicle Inventory by Variant",
+      "nav": "r-s-inv-variant",
+      "path": "/reports/sales/vehicle-inventory-by-variant",
+      "legacy": "report:vehicle_inventory"
+    },
+    {
+      "id": "vehicle_inventory_ledger",
+      "key": "report:vehicle_inventory_ledger",
+      "label": "Vehicle Inventory Ledger",
+      "nav": "r-s-inv-ledger",
+      "path": "/reports/sales/vehicle-inventory-ledger",
+      "legacy": "report:vehicle_inventory"
+    },
+    {
+      "id": "master_invoice_aging",
+      "key": "report:master_invoice_aging",
+      "label": "Master Invoice Aging",
+      "nav": "r-s-mi-aging",
+      "path": "/sales/reports?tab=miAging",
+      "legacy": "report:master_invoice_aging"
+    },
+    {
+      "id": "delivered_master_invoices",
+      "key": "report:delivered_master_invoices",
+      "label": "Delivered Vehicles \u00e2\u20ac\u201d Master Invoice Pending",
+      "nav": "r-s-mi-delivered",
+      "path": "/reports/sales/delivered-master-invoices",
+      "legacy": "report:master_invoice_aging"
+    },
+    {
+      "id": "incentive_receivable_aging",
+      "key": "report:incentive_receivable_aging",
+      "label": "Master Incentive Aging \u00e2\u20ac\u201d Booking Wise",
+      "nav": "r-s-inc-aging",
+      "path": "/reports/sales/master-incentive-aging",
+      "legacy": "report:incentive_receivable_aging"
+    },
+    {
+      "id": "executive_performance",
+      "key": "report:executive_performance",
+      "label": "Executive Performance",
+      "nav": "r-s-exec",
+      "path": "/reports/sales/executive-performance",
+      "legacy": "report:executive_performance"
+    }
+  ]
+}

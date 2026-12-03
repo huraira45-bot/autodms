@@ -1,3 +1,4 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 /**
  * Sales — Booking Detail page.
  *
@@ -56,6 +57,7 @@ const STATUS_STYLE = {
 };
 
 export default function BookingDetail() {
+    const salesAccess=useSalesAccess('bookings');
     const { id } = useParams();
     const navigate = useNavigate();
     const { hasModule, user } = useAuth();
@@ -92,6 +94,7 @@ export default function BookingDetail() {
 
     const flash = (kind, text) => { setMsg({ kind, text }); setTimeout(() => setMsg(null), 4000); };
 
+    const [voidReqs, setVoidReqs] = useState([]);
     const load = useCallback(async () => {
         setLoading(true);
         try {
@@ -108,12 +111,11 @@ export default function BookingDetail() {
         } catch (e) { flash('err', e.response?.data?.error || e.message); }
         setLoading(false);
     }, [id]);
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
 
-    const [voidReqs, setVoidReqs] = useState([]);
     const hasDoc = (type) => documents.some(d => d.DocType === type && !d.DeletedAt);
     // Same roles the server accepts for POST /bookings/:id/documents.
-    const canUploadDocs = !data?.IsPermanentlyLocked && (hasModule('sales_executive') || hasModule('sales_agm') || hasModule('sales_gm'));
+    const canUploadDocs = !data?.IsPermanentlyLocked && salesAccess.allows('edit', (hasModule('sales_executive') || hasModule('sales_agm') || hasModule('sales_gm')));
 
     // Owner ask 2026-09-18: a payment recorded by mistake is not undone on the
     // spot. It is requested here, the Accounts Manager approves it, and an
@@ -123,7 +125,7 @@ export default function BookingDetail() {
     const [voidReason, setVoidReason] = useState('');
     const [voidBusy, setVoidBusy] = useState(false);
     const [voidErr, setVoidErr] = useState(null);
-    const canRequestVoid = !data?.BookingMonthLocked && !data?.IsPermanentlyLocked && (hasModule('sales_executive') || hasModule('sales_agm') || hasModule('sales_gm') || hasModule('sales_admin_settings'));
+    const canRequestVoid = salesAccess.allows('edit') && (!data?.BookingMonthLocked && !data?.IsPermanentlyLocked && (hasModule('sales_executive') || hasModule('sales_agm') || hasModule('sales_gm') || hasModule('sales_admin_settings')));
 
     const [masterVoidFor, setMasterVoidFor] = useState(null);
     const [masterVoidReason, setMasterVoidReason] = useState('');
@@ -190,17 +192,17 @@ export default function BookingDetail() {
     const paidInGL = Number(data.AmountPaidInGL ?? data.AmountPaidToDate ?? 0);
     const notInGL = data.PaymentsNotInGL || [];
     const paidMismatch = !data.IsExtremeHistorical && Math.abs(paidInGL - Number(data.AmountPaidToDate || 0)) > 0.01;
-    const canPay = (data.IsExtremeHistorical && data.Status !== 'Cancelled') || ['PendingBookingPayment', 'BookingConfirmed', 'PendingPayment', 'Allocated', 'MasterInvoicePending', 'MasterInvoicePosted', 'ReadyForDelivery'].includes(data.Status);
-    const canDiscount = hasModule('sales_admin_pricing') && !data.DeliveryVoucherID && !data.DeliveredAt && !data.GatePassIssuedAt
-        && ['PendingBookingPayment', 'BookingConfirmed', 'PendingPayment', 'Allocated', 'MasterInvoicePending', 'MasterInvoicePosted', 'ReadyForDelivery', 'DeliveryApproved'].includes(data.Status);
-    const canManageReferences = data.IsHistorical && !data.IsExtremeHistorical && (hasModule('sales_admin_settings') || hasModule('sales_gm'));
+    const canPay = salesAccess.allows('edit') && ((data.IsExtremeHistorical && data.Status !== 'Cancelled') || ['PendingBookingPayment', 'BookingConfirmed', 'PendingPayment', 'Allocated', 'MasterInvoicePending', 'MasterInvoicePosted', 'ReadyForDelivery'].includes(data.Status));
+    const canDiscount = salesAccess.allows('edit') && (hasModule('sales_admin_pricing') && !data.DeliveryVoucherID && !data.DeliveredAt && !data.GatePassIssuedAt
+        && ['PendingBookingPayment', 'BookingConfirmed', 'PendingPayment', 'Allocated', 'MasterInvoicePending', 'MasterInvoicePosted', 'ReadyForDelivery', 'DeliveryApproved'].includes(data.Status));
+    const canManageReferences = salesAccess.allows('edit') && (data.IsHistorical && !data.IsExtremeHistorical && (hasModule('sales_admin_settings') || hasModule('sales_gm')));
     const canSetBookingDate = !data.BookingMonthLocked && !data.IsPermanentlyLocked && user?.groupId === 1 && user.permissions?.includes('sales_booking_date');
-    const canCancel = data.IsPermanentlyLocked ? false : data.IsExtremeHistorical && data.Status !== 'Closed' ? false : data.Status === 'Closed' ? user?.groupId === 1
+    const canCancel = salesAccess.allows('delete') && (data.IsPermanentlyLocked ? false : data.IsExtremeHistorical && data.Status !== 'Closed' ? false : data.Status === 'Closed' ? user?.groupId === 1
         : !['Cancelled', 'GatePassIssued', 'Delivered'].includes(data.Status) &&
-          (hasModule('sales_executive') || hasModule('sales_agm') || hasModule('sales_gm') || hasModule('sales_admin_pricing'));
-    const canAllocate = !data.IsExtremeHistorical && (['BookingConfirmed', 'PendingPayment', 'MasterInvoicePending'].includes(data.Status)
+          (hasModule('sales_executive') || hasModule('sales_agm') || hasModule('sales_gm') || hasModule('sales_admin_pricing')));
+    const canAllocate = salesAccess.allows('edit') && (!data.IsExtremeHistorical && (['BookingConfirmed', 'PendingPayment', 'MasterInvoicePending'].includes(data.Status)
         || (data.IsHistorical && data.Status === 'PendingBookingPayment' && Number(data.AmountPaidToDate) > 0))
-        && !data.AllocatedVehicleID && (hasModule('sales_agm') || hasModule('sales_gm') || hasModule('sales_admin_settings'));
+        && !data.AllocatedVehicleID && (hasModule('sales_agm') || hasModule('sales_gm') || hasModule('sales_admin_settings')));
     // Pay Master: shown whenever there's vehicle-money pending forward to Master.
     // Premium is additive on top of the set price and stays with the dealer,
     // so wholesale due = NegotiatedPrice (the set price itself).
@@ -224,46 +226,46 @@ export default function BookingDetail() {
     const masterDrafts = (data.masterPayments || []).filter(m => m.Status === 'Draft' && !m.ReversesVoucherID);
     const masterDraftTotal = masterDrafts.reduce((t, m) => t + Number(m.TotalAmount || 0), 0);
 
-    const canVoidMasterPayment = !data.BookingMonthLocked && (hasModule('sales_master_settlement') || hasModule('sales_admin_settings'))
-        && !['Closed', 'Delivered', 'GatePassIssued'].includes(data.Status);
+    const canVoidMasterPayment = salesAccess.allows('edit') && (!data.BookingMonthLocked && (hasModule('sales_master_settlement') || hasModule('sales_admin_settings'))
+        && !['Closed', 'Delivered', 'GatePassIssued'].includes(data.Status));
 
-    const canApproveHistoricalMaster = data.IsHistorical && !data.IsExtremeHistorical
+    const canApproveHistoricalMaster = salesAccess.allows('edit') && (data.IsHistorical && !data.IsExtremeHistorical
         && (hasModule('sales_admin_settings') || hasModule('sales_gm'))
-        && !['Closed', 'Cancelled', 'Delivered', 'GatePassIssued'].includes(data.Status);
-    const canPayMaster = !data.IsExtremeHistorical && (data.AmountPaidToDate || 0) > 0
+        && !['Closed', 'Cancelled', 'Delivered', 'GatePassIssued'].includes(data.Status));
+    const canPayMaster = salesAccess.allows('edit') && (!data.IsExtremeHistorical && (data.AmountPaidToDate || 0) > 0
         && (data.IsHistorical || masterStillOwed > 0.01)
         && masterDrafts.length === 0
         && !['Closed', 'Cancelled', 'Delivered', 'GatePassIssued'].includes(data.Status)
         && (data.IsHistorical ? (hasModule('sales_gm') || hasModule('sales_admin_settings'))
-            : (hasModule('sales_master_settlement') || hasModule('sales_admin_settings')));
+            : (hasModule('sales_master_settlement') || hasModule('sales_admin_settings'))));
 
     // Admin-only, and the server refuses it anyway once anything has posted.
-    const canChangeCustomer = !data.IsPermanentlyLocked && !data.IsExtremeHistorical && (hasModule('sales_admin_settings') || hasModule('admin_unfinalize'));
+    const canChangeCustomer = salesAccess.allows('edit') && (!data.IsPermanentlyLocked && !data.IsExtremeHistorical && (hasModule('sales_admin_settings') || hasModule('admin_unfinalize')));
 
     // The issued gate pass permanently locks the delivered chassis.
-    const canSwapVehicle = !!data.AllocatedVehicleID
+    const canSwapVehicle = salesAccess.allows('edit') && (!!data.AllocatedVehicleID
         && !data.VehicleDeliveryLocked && !data.GatePassIssuedAt
         && !['GatePassIssued','Delivered','Closed'].includes(data.Status)
-        && (hasModule('sales_admin_settings') || hasModule('admin_unfinalize'));
+        && (hasModule('sales_admin_settings') || hasModule('admin_unfinalize')));
 
-    const canPostMasterInvoice = !data.IsPermanentlyLocked && data.AllocatedVehicleID
+    const canPostMasterInvoice = salesAccess.allows('edit') && (!data.IsPermanentlyLocked && data.AllocatedVehicleID
         && data.MasterInvoiceDocumentID && !data.IsHistorical && !data.MasterIncentiveAlreadyAccrued
         && ['Allocated','MasterInvoicePending','MasterInvoicePosted','ReadyForDelivery','DeliveryApproved','GatePassIssued','Delivered','Closed'].includes(data.Status)
-        && hasModule('sales_master_settlement');
-    const canUploadMasterInvoice = !data.IsPermanentlyLocked && data.Status !== 'Cancelled' && !data.MasterInvoiceDocumentID
-        && ['sales_master_settlement', 'sales_admin_settings', 'sales_gm'].some(role => hasModule(role));
+        && hasModule('sales_master_settlement'));
+    const canUploadMasterInvoice = salesAccess.allows('edit') && (!data.IsPermanentlyLocked && data.Status !== 'Cancelled' && !data.MasterInvoiceDocumentID
+        && ['sales_master_settlement', 'sales_admin_settings', 'sales_gm'].some(role => hasModule(role)));
 
     // Owner ask 2026-09-11: the executive is stamped from whoever created the
     // booking and was never changeable. It drives "my bookings" and the
     // incentive workings, so a booking entered by the wrong person paid the
     // wrong person. Managers can reassign while the booking is live.
-    const canChangeExecutive = !['Closed', 'Cancelled'].includes(data.Status)
-        && (hasModule('sales_agm') || hasModule('sales_gm') || hasModule('sales_admin_settings'));
+    const canChangeExecutive = salesAccess.allows('edit') && (!['Closed', 'Cancelled'].includes(data.Status)
+        && (hasModule('sales_agm') || hasModule('sales_gm') || hasModule('sales_admin_settings')));
 
     // Gate Pass available immediately after allocation — no Master Invoice prerequisite.
-    const canIssueGatePass = !data.IsExtremeHistorical && data.AllocatedVehicleID
+    const canIssueGatePass = salesAccess.allows('edit') && (!data.IsExtremeHistorical && data.AllocatedVehicleID
         && ['Allocated', 'MasterInvoicePosted', 'ReadyForDelivery'].includes(data.Status)
-        && (hasModule('sales_agm') || hasModule('sales_gm') || hasModule('sales_admin_settings'));
+        && (hasModule('sales_agm') || hasModule('sales_gm') || hasModule('sales_admin_settings')));
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 1100, margin: '0 auto' }}>
@@ -300,7 +302,7 @@ export default function BookingDetail() {
                                 Give discount
                             </button>
                         )}
-                        {!data.IsPermanentlyLocked && ['sales_executive', 'sales_agm', 'sales_gm', 'sales_admin_settings'].some(role => hasModule(role)) && (
+                        {salesAccess.allows('edit') && !data.IsPermanentlyLocked && ['sales_executive', 'sales_agm', 'sales_gm', 'sales_admin_settings'].some(role => hasModule(role)) && (
                             <button type="button" className="erp-btn erp-btn-sm" onClick={() => setShowDeliveryMonth(true)}>
                                 <CalendarDays size={14} /> Promised month
                             </button>
@@ -567,7 +569,7 @@ export default function BookingDetail() {
                                         {d.UploadedByName}<br />{new Date(d.UploadedAt).toLocaleDateString()}
                                     </Td>
                                     <Td>
-                                        <button className="btn-icon" title={data.BookingMonthLocked ? "Admin must unlock this booking month before deleting documents" : "Delete document"} disabled={data.BookingMonthLocked || data.IsPermanentlyLocked}
+                                        <button className="btn-icon" title={data.BookingMonthLocked ? "Admin must unlock this booking month before deleting documents" : "Delete document"} disabled={!salesAccess.allows('delete') || data.BookingMonthLocked || data.IsPermanentlyLocked}
                                             onClick={async () => {
                                                 const ok = await confirmAction({
                                                     title: 'Delete document?',
@@ -1374,7 +1376,7 @@ function PaymentModal({ booking, onClose, onSaved }) {
 
     // Mode options depend on path
     const modeOptions = path === 'Direct' ? ['Cash', 'BankTransfer', 'Cheque', 'POS'] : ['PayOrder'];
-    useEffect(() => { if (!modeOptions.includes(mode)) setMode(modeOptions[0]); }, [path]);
+    useEffect(() => { const timer=setTimeout(()=>{if (!modeOptions.includes(mode)) setMode(modeOptions[0]);},0); return()=>clearTimeout(timer); }, [path]);
 
     // Load active banks once for the bank dropdown (BankTransfer / Cheque / POS).
     // The failure used to be swallowed, so a 403 looked identical to "no banks
@@ -1407,7 +1409,7 @@ function PaymentModal({ booking, onClose, onSaved }) {
     const needsBank = ['BankTransfer', 'Cheque', 'POS'].includes(mode) && path !== 'PayOrder';
 
     // Reset bank when switching to Cash
-    useEffect(() => { if (!needsBank) setBankAccountId(''); }, [needsBank]);
+    useEffect(() => { const timer=setTimeout(()=>{if (!needsBank) setBankAccountId('');},0); return()=>clearTimeout(timer); }, [needsBank]);
 
     const save = async () => {
         setBusy(true); setErr(null);
@@ -1598,7 +1600,7 @@ function CustomerCoaPill({ partyId, onLinked }) {
         } catch { /* silent — UI just shows nothing */ }
     }, [partyId]);
 
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
 
     if (!partyId || !status) return null;
 

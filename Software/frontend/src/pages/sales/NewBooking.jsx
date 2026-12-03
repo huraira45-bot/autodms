@@ -1,3 +1,4 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 /**
  * Sales — New Booking form.
  *
@@ -26,6 +27,7 @@ const API = '/api';
 const fmtN = (n) => Number(n || 0).toLocaleString('en-PK');
 
 export default function NewBooking() {
+    const salesAccess=useSalesAccess('bookings');
     const navigate = useNavigate();
     const { user } = useAuth();
     const executive = useSalesExecutives();
@@ -89,7 +91,7 @@ export default function NewBooking() {
     }, [inquiryId]);
 
     useEffect(() => {
-        if (!modelId) { setVariants([]); setVariantId(''); return; }
+        if (!modelId) { const timer=setTimeout(()=>{setVariants([]);setVariantId('');},0);return()=>clearTimeout(timer); }
         (async () => {
             const r = await axios.get(`${API}/sales/variants`, { params: { modelId, activeOnly: 1 } });
             setVariants(r.data);
@@ -97,10 +99,9 @@ export default function NewBooking() {
     }, [modelId]);
 
     useEffect(() => {
-        if (!variantId) { setSelectedVariant(null); return; }
+        if (!variantId) {const timer=setTimeout(()=>setSelectedVariant(null),0);return()=>clearTimeout(timer);}
         const v = variants.find(x => x.VariantID === Number(variantId));
-        setSelectedVariant(v);
-        setNegotiatedPrice(v ? String(v.StandardPrice) : '');
+        const timer=setTimeout(()=>{setSelectedVariant(v);setNegotiatedPrice(v ? String(v.StandardPrice) : '');},0);return()=>clearTimeout(timer);
     }, [variantId, variants]);
 
     // Party search (debounced) — also fetches a default recent list when input is focused but empty
@@ -190,7 +191,7 @@ export default function NewBooking() {
 
             {msg && <FlashMsg msg={msg} />}
             {err && <Err>{err}</Err>}
-            <div className="card"><BookingExecutiveField choice={executive} disabled={busy || Boolean(created)} /></div>
+            <div className="card"><BookingExecutiveField choice={executive} disabled={!salesAccess.allows('insert') || busy || Boolean(created)} /></div>
 
             {inquiry && (
                 <div className="card" style={{ background: '#eff6ff', border: '1px solid #bfdbfe' }}>
@@ -363,7 +364,7 @@ export default function NewBooking() {
                     <Paperclip size={16} style={{ display: 'inline', verticalAlign: 'middle' }} /> Documents
                     <span style={{ fontWeight: 400, color: '#64748b', fontSize: '0.8rem' }}> — optional: PBO, CNIC, authority letter or anything else</span>
                 </h3>
-                <BookingDocumentDrop items={pendingDocs} onChange={setPendingDocs} disabled={busy || !!created} onScanBusyChange={setScanBusy} />
+                <BookingDocumentDrop items={pendingDocs} onChange={setPendingDocs} disabled={!salesAccess.allows('insert') || busy || !!created} onScanBusyChange={setScanBusy} />
                 <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: 6 }}>
                     Uploaded to the booking as soon as it is created. A CNIC is needed before a vehicle can be allocated.
                 </div>
@@ -381,7 +382,7 @@ export default function NewBooking() {
 
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                 <button className="btn-sm" onClick={() => navigate('/sales/bookings')}>Cancel</button>
-                <button onClick={submit} disabled={busy || scanBusy || !ready || !!created}
+                <button onClick={submit} disabled={!salesAccess.allows('insert') || busy || scanBusy || !ready || !!created}
                     style={{ padding: '10px 20px', background: ready ? '#1e40af' : '#cbd5e1', color: 'white', border: 'none', borderRadius: 6, fontWeight: 600, cursor: ready ? 'pointer' : 'not-allowed' }}>
                     {busy ? <Loader2 size={14} className="animate-spin" /> : null}
                     {needsApproval ? 'Submit for approval' : 'Create booking'}

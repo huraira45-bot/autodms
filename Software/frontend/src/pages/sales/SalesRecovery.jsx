@@ -1,3 +1,4 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { TrendingDown, Loader2, AlertTriangle, Check, X, RefreshCw, FileX2 } from 'lucide-react';
@@ -18,6 +19,7 @@ const STATUS_STYLE = {
 };
 
 export default function SalesRecovery() {
+    const salesAccess=useSalesAccess('recovery');
     const { notify, confirm } = useFeedback();
     const [tab, setTab]       = useState('aging');
     const [plans, setPlans]   = useState([]);
@@ -39,7 +41,7 @@ export default function SalesRecovery() {
         setBusy(false);
     }, [tab, notify]);
 
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
 
     const sweepOverdue = async () => {
         try {
@@ -64,7 +66,7 @@ export default function SalesRecovery() {
                     </button>
                 ))}
                 <div style={{ flex: 1 }} />
-                <button onClick={sweepOverdue} className="btn-sm">
+                <button disabled={!salesAccess.allows('edit')} onClick={sweepOverdue} className="btn-sm">
                     <RefreshCw size={14} /> Sweep Overdue
                 </button>
             </div>
@@ -177,6 +179,7 @@ export default function SalesRecovery() {
 }
 
 function PlanModal({ planId, onClose, onSaved }) {
+    const salesAccess=useSalesAccess('recovery');
     const { notify, confirm } = useFeedback();
     const [data, setData] = useState(null);
     const [busy, setBusy] = useState(false);
@@ -186,7 +189,7 @@ function PlanModal({ planId, onClose, onSaved }) {
         catch (e) { notify(e.response?.data?.error || e.message, 'error'); }
     }, [planId, notify]);
 
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
 
     const markPaid = async (inst) => {
         const amt = window.prompt(`Mark Installment #${inst.SeqNo} paid. Amount (max ${fmt(inst.AmountDue - inst.AmountPaid)}):`, String(inst.AmountDue - inst.AmountPaid));
@@ -255,7 +258,7 @@ function PlanModal({ planId, onClose, onSaved }) {
                                     <td style={td}><span style={{ background: st.bg, color: st.col, padding: '2px 8px', borderRadius: 99, fontSize: '0.7rem', fontWeight: 700 }}>{st.label}</span></td>
                                     <td style={{...td, fontFamily: 'monospace', fontSize: '0.74rem'}}>{i.PaidVoucherNo || '—'}</td>
                                     <td style={td}>
-                                        {open && <button onClick={() => markPaid(i)} disabled={busy} style={{ padding: '4px 8px', background: '#15803d', color: 'white', border: 'none', borderRadius: 4, fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}><Check size={11} /> Mark Paid</button>}
+                                        {open && <button onClick={() => markPaid(i)} disabled={!salesAccess.allows('edit') || busy} style={{ padding: '4px 8px', background: '#15803d', color: 'white', border: 'none', borderRadius: 4, fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}><Check size={11} /> Mark Paid</button>}
                                     </td>
                                 </tr>
                             );
@@ -264,7 +267,7 @@ function PlanModal({ planId, onClose, onSaved }) {
                 </table>
                 {!p.WrittenOffAt && !p.FullyRecoveredAt && (
                     <div style={{ marginTop: 16, textAlign: 'right' }}>
-                        <button onClick={writeOff} style={{ padding: '8px 14px', background: '#b91c1c', color: 'white', border: 'none', borderRadius: 6, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <button disabled={!salesAccess.allows('delete')} onClick={writeOff} style={{ padding: '8px 14px', background: '#b91c1c', color: 'white', border: 'none', borderRadius: 6, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                             <FileX2 size={14} /> Write Off Plan
                         </button>
                     </div>

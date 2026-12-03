@@ -2,6 +2,7 @@ const { sql, getPool } = require('../config/db');
 const bcrypt = require('bcryptjs');
 const MODULES = require('../config/modules');
 const { SECTIONS } = require('../config/permissions');
+const {expandSalesPermissions}=require('../services/salesPagePermissions');
 
 // Legacy flat module list (kept for any older callers that hit /modules)
 exports.getModules = (req, res) => res.json(MODULES);
@@ -75,7 +76,7 @@ exports.getRolePermissions = async (req, res) => {
         const result = await pool.request()
             .input('groupId', sql.Int, parseInt(req.params.groupId))
             .query('SELECT PermissionKey FROM dms_ModulePermissions WHERE GroupID = @groupId');
-        res.json(result.recordset.map(r => r.PermissionKey));
+        res.json(expandSalesPermissions(result.recordset.map(r => r.PermissionKey),Number(req.params.groupId)===1));
     } catch (err) {
         res.status(500).json({ error: 'Server error', details: err.message });
     }
@@ -87,12 +88,13 @@ exports.getRolePermissions = async (req, res) => {
 exports.setRolePermissions = async (req, res) => {
     try {
         const groupId = parseInt(req.params.groupId);
-        const incoming = Array.isArray(req.body.permissions) ? req.body.permissions
+        let incoming = Array.isArray(req.body.permissions) ? req.body.permissions
                        : Array.isArray(req.body.modules)     ? req.body.modules
                        : [];
+        if(incoming.some(k=>typeof k==='string'&&k.startsWith('sales_form_'))&&!incoming.includes('sales_individual_access'))incoming=[...incoming,'sales_individual_access'];
         const adminOnly = new Set(SECTIONS.flatMap(section => section.items.filter(item => item.adminOnly).map(item => item.key)));
         if (groupId !== 1 && incoming.some(key => adminOnly.has(key))) {
-            return res.status(400).json({ error: 'Change Booking Date can only be granted to the Administrator role.' });
+            return res.status(400).json({ error: 'Change Booking Date and Booking Month Locks can only be granted to the Administrator role.' });
         }
         const pool = await getPool();
         const transaction = new sql.Transaction(pool);

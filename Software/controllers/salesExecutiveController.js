@@ -46,3 +46,8 @@ exports.save = async (req, res) => {
         service.sendError(res, error);
     }
 };
+
+exports.staffOptions=async(_req,res)=>{
+ try{const pool=await getPool();res.json((await pool.request().query(`SELECT e.EmployeeID,e.EmployeeName FROM gen_EmployeeInfo e WHERE ${service.activeEmployeeSql} ORDER BY e.EmployeeName`)).recordset);}
+ catch(error){service.sendError(res,error);}
+};

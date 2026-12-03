@@ -1,5 +1,6 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 /**
- * Sales — Incentive Policies admin.
+ * Sales â€” Incentive Policies admin.
  * Defines what staff earn per car. Decision #10: base = negotiated price.
  */
 import { useState, useEffect, useCallback } from 'react';
@@ -21,9 +22,13 @@ const BASE_TYPES = ['FlatPerCar', 'PercentOfNegotiatedPrice', 'TieredOnNegotiate
 const LEVELS = ['SalesExecutive', 'AGMSales', 'GMSales', 'CustomChainOverride'];
 
 export default function IncentivePoliciesAdmin() {
+    const salesAccess=useSalesAccess('incentive_policies');
+
     const { hasModule } = useAuth();
+    const canCreate=salesAccess.allows('insert',hasModule('sales_admin_settings'));
+    const canDelete=salesAccess.allows('delete',hasModule('sales_admin_settings'));
     const { confirm: confirmAction } = useFeedback();
-    const canEdit = hasModule('sales_admin_settings');
+    const canEdit = salesAccess.allows('edit', hasModule('sales_admin_settings'));
     const [rows, setRows] = useState([]);
     const [loading, setLoading] = useState(false);
     const [activeOnly, setActiveOnly] = useState(false);
@@ -41,7 +46,7 @@ export default function IncentivePoliciesAdmin() {
         } catch (e) { flash('err', e.response?.data?.error || e.message); }
         setLoading(false);
     }, [activeOnly]);
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
 
     const toggleActive = async (p) => {
         try { await axios.put(`${API}/sales/incentive-policies/${p.PolicyID}`, { IsActive: !p.IsActive }); flash('ok', 'Updated'); load(); }
@@ -66,7 +71,7 @@ export default function IncentivePoliciesAdmin() {
                 subtitle="Per-hierarchy-level payout rules. Accrue at booking save; base = negotiated price."
                 actions={
                     <>
-                        {canEdit && (
+                        {canCreate && (
                             <button type="button" className="erp-btn erp-btn-primary" onClick={() => setShowCreate(true)}>
                                 <Plus size={14} /> New Policy
                             </button>
@@ -91,7 +96,7 @@ export default function IncentivePoliciesAdmin() {
                 {rows.length === 0 ? (
                     <div style={{ padding: 32, textAlign: 'center', color: '#64748b' }}>
                         <TrendingUp size={32} style={{ opacity: 0.4 }} />
-                        <div style={{ marginTop: 8 }}>{loading ? 'Loading…' : 'No policies yet. Create one to start accruing staff incentive on bookings.'}</div>
+                        <div style={{ marginTop: 8 }}>{loading ? 'Loadingâ€¦' : 'No policies yet. Create one to start accruing staff incentive on bookings.'}</div>
                     </div>
                 ) : (
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
@@ -114,7 +119,7 @@ export default function IncentivePoliciesAdmin() {
                                     <Td>{p.AppliesToHierarchyLevel}</Td>
                                     <Td style={{ fontSize: '0.78rem' }}>{p.VariantCode ? <strong style={{ color: '#1e40af' }}>{p.VariantCode}</strong> : <span style={{ color: '#94a3b8' }}>all</span>}</Td>
                                     <Td style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                                        {new Date(p.EffectiveFrom).toLocaleDateString()}{p.EffectiveTo ? ` → ${new Date(p.EffectiveTo).toLocaleDateString()}` : ''}
+                                        {new Date(p.EffectiveFrom).toLocaleDateString()}{p.EffectiveTo ? ` â†’ ${new Date(p.EffectiveTo).toLocaleDateString()}` : ''}
                                     </Td>
                                     <Td align="right">{p.ActiveAssignments}</Td>
                                     <Td>{p.IsActive ? <Pill bg="#dcfce7" col="#15803d">ACTIVE</Pill> : <Pill bg="#e2e8f0" col="#475569">inactive</Pill>}</Td>
@@ -122,7 +127,7 @@ export default function IncentivePoliciesAdmin() {
                                         <div style={{ display: 'flex', gap: 4 }}>
                                             {canEdit && <button className="btn-icon" onClick={() => setEditItem(p)} title="Edit"><Pencil size={14} /></button>}
                                             {canEdit && <button className="btn-icon" onClick={() => toggleActive(p)} title={p.IsActive ? 'Deactivate' : 'Activate'} style={{ color: p.IsActive ? '#b45309' : '#15803d' }}><Power size={14} /></button>}
-                                            {canEdit && <button className="btn-icon" onClick={() => remove(p)} title="Delete" style={{ color: '#b91c1c' }}><Trash2 size={14} /></button>}
+                                            {canDelete && <button className="btn-icon" onClick={() => remove(p)} title="Delete" style={{ color: '#b91c1c' }}><Trash2 size={14} /></button>}
                                         </div>
                                     </Td>
                                 </tr>
@@ -202,12 +207,12 @@ function PolicyEditor({ item, onClose, onSaved }) {
                     {BASE_TYPES.map(b => <option key={b}>{b}</option>)}
                 </select>
             </Field>
-            <Field label="Applies to Variant (optional — leave blank for all variants)">
+            <Field label="Applies to Variant (optional â€” leave blank for all variants)">
                 <SearchableSelect
                     value={variantId}
                     onChange={setVariantId}
                     disabled={!isNew}
-                    placeholder="— All variants (global default) —"
+                    placeholder="â€” All variants (global default) â€”"
                     title="Pick Variant"
                     options={variants.map(v => ({ id: v.VariantID, label: v.VariantName, sub: v.VariantCode }))}
                 />

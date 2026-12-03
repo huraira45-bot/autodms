@@ -45,4 +45,5 @@ router.get('/master-incentive-options', requireAnyAccess('sales_reports', 'repor
 router.get('/master-incentive-aging', requireAnyAccess('sales_reports', 'report:incentive_receivable_aging'), masterAging.report);
 router.get('/booking-account-reconciliation', requireAnyAccess('sales_reports', 'report:booking_account_reconciliation'), c.bookingAccountReconciliation);
 
+require('../services/salesPagePermissions').installSalesPermissions(router,true);
 module.exports = router;

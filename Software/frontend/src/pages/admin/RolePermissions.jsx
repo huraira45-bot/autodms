@@ -24,28 +24,32 @@ export default function RolePermissions() {
     const [selected, setSelected] = useState(null);
     const [perms, setPerms]       = useState(new Set());
     const [dirty, setDirty]       = useState(false);
+    const [loadingRole,setLoadingRole]=useState(false);
     const [msg, setMsg]           = useState(null);
     const [newRoleName, setNewRoleName] = useState('');
     const [showNewRole, setShowNewRole] = useState(false);
+    const [salesOnly,setSalesOnly]=useState(false);
+    const [permissionSearch,setPermissionSearch]=useState('');
+    const visibleRegistry=useMemo(()=>registry.map(section=>({...section,items:section.items.filter(item=>(!salesOnly||section.salesIndividual||item.key.startsWith('sales_'))&&(!permissionSearch||(item.label+' '+item.key).toLowerCase().includes(permissionSearch.toLowerCase())))})).filter(section=>section.items.length),[registry,salesOnly,permissionSearch]);
 
     useEffect(() => { loadRoles(); loadRegistry(); }, []);
 
-    const loadRoles = async () => {
+    async function loadRoles() {
         const r = await axios.get('/api/admin/roles');
         setRoles(r.data);
     };
-    const loadRegistry = async () => {
+    async function loadRegistry() {
         const r = await axios.get('/api/admin/permission-registry');
         setRegistry(r.data);
     };
 
     const selectRole = async (role) => {
         if (dirty && !window.confirm('Discard unsaved changes?')) return;
-        setSelected(role);
-        const r = await axios.get(`/api/admin/roles/${role.GroupID}/permissions`);
-        setPerms(new Set(r.data));
-        setDirty(false);
-        setMsg(null);
+        setSelected(role);setLoadingRole(true);setPerms(new Set());setDirty(false);setMsg(null);
+        try {const r=await axios.get(`/api/admin/roles/${role.GroupID}/permissions`);setPerms(new Set(r.data));}
+        catch(e){setMsg({type:'err',text:e.response?.data?.error||e.message});}
+        finally{setLoadingRole(false);}
+
     };
 
     const togglePerm = (key) => {
@@ -173,7 +177,7 @@ export default function RolePermissions() {
                 </div>
 
                 {/* ───── Permissions grid ───── */}
-                {selected ? (
+                {loadingRole ? <div style={emptyHint}>Loading permissions...</div> : selected ? (
                     <div style={{ flex: 1 }}>
                         <div style={{
                             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -207,7 +211,9 @@ export default function RolePermissions() {
                             </div>
                         )}
 
-                        {registry.map(section => (
+                        <div style={{padding:10,marginBottom:12,background:'#eff6ff',fontSize:13}}>Vehicle Sales forms have individual View / Insert / Edit / Delete controls below. Each Sales report has its own Access checkbox. Select View to open a form; Insert, Edit and Delete control its changes. These selections override legacy Sales bundles after saving; approval and Administrator-only restrictions still apply.</div>
+                        <div style={{display:'flex',gap:14,marginBottom:12}}><input aria-label="Find permission" placeholder="Find form or report..." value={permissionSearch} onChange={e=>setPermissionSearch(e.target.value)}/><label><input type="checkbox" checked={salesOnly} onChange={e=>setSalesOnly(e.target.checked)}/> Vehicle Sales only</label></div>
+                        {visibleRegistry.map(section => (
                             <div key={section.name} style={sectionBlock}>
                                 <div style={sectionHeader}>
                                     <span>{section.name}</span>
@@ -263,7 +269,7 @@ export default function RolePermissions() {
                                                             const k = `${item.key}:${a}`;
                                                             return (
                                                                 <td key={a} style={tdCheck}>
-                                                                    <input type="checkbox" checked={perms.has(k)} onChange={() => togglePerm(k)} />
+                                                                    <input aria-label={`${item.label} ${a}`} type="checkbox" checked={perms.has(k)} onChange={() => togglePerm(k)} />
                                                                 </td>
                                                             );
                                                         })}
@@ -271,7 +277,7 @@ export default function RolePermissions() {
                                                 ) : (
                                                     // workflow + report: single checkbox spanning whatever cols exist
                                                     <td style={tdCheck} colSpan={section.items.some(i => i.kind === 'document') ? 5 : 1}>
-                                                        <input type="checkbox" checked={perms.has(item.key)} disabled={item.adminOnly && selected.GroupID !== 1} onChange={() => togglePerm(item.key)} />
+                                                        <input aria-label={`${item.label} Access`} type="checkbox" checked={perms.has(item.key)} disabled={item.adminOnly && selected.GroupID !== 1} onChange={() => togglePerm(item.key)} />
                                                     </td>
                                                 )}
                                             </tr>

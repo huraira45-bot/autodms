@@ -1,10 +1,11 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 /**
- * Sales — Link historical payments to the ledger.
+ * Sales â€” Link historical payments to the ledger.
  *
  * Owner ask 2026-09-18: payments are recorded on the booking form; the linking
  * to vouchers already posted in the chart of accounts happens here, on its own
  * screen, the same way Booking Draft Vouchers gathers the vouchers awaiting
- * review. Nothing on this screen posts anything — it only ties a payment that
+ * review. Nothing on this screen posts anything â€” it only ties a payment that
  * is already on record to the voucher that is already in the ledger.
  */
 import React, { useState, useEffect, useCallback } from 'react';
@@ -18,7 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 
 const API = '/api';
 const fmtN = (n) => Number(n || 0).toLocaleString('en-PK');
-const dt = (d) => (d ? new Date(d).toLocaleDateString('en-PK') : '—');
+const dt = (d) => (d ? new Date(d).toLocaleDateString('en-PK') : 'â€”');
 
 const TABS = [
     { key: 'unlinked', label: 'Not linked yet' },
@@ -27,6 +28,7 @@ const TABS = [
 ];
 
 export default function HistoricalLinking() {
+    const salesAccess=useSalesAccess('historical_links');
     // A booking can send you straight here for its own payments.
     const [params, setParams] = useSearchParams();
     const bookingFilter = params.get('bookingId');
@@ -37,7 +39,7 @@ export default function HistoricalLinking() {
     const [linkFor, setLinkFor] = useState(null);
     const [referenceFor, setReferenceFor] = useState(null);
     const { hasModule } = useAuth();
-    const canManageReferences = hasModule('sales_admin_settings') || hasModule('sales_gm');
+    const canManageReferences = salesAccess.allows('edit', hasModule('sales_admin_settings') || hasModule('sales_gm'));
 
     const flash = (kind, text) => { setMsg({ kind, text }); setTimeout(() => setMsg(null), 4000); };
 
@@ -50,7 +52,7 @@ export default function HistoricalLinking() {
         } catch (e) { flash('err', e.response?.data?.error || e.message); }
         setBusy(false);
     }, [tab, bookingFilter]);
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
 
     const unlink = async (row) => {
         try {
@@ -80,7 +82,7 @@ export default function HistoricalLinking() {
 
             {bookingFilter && (
                 <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc', fontSize: '0.82rem' }}>
-                    <span>Showing one booking only{rows[0]?.BookingNo ? <> — <strong>{rows[0].BookingNo}</strong></> : ''}.</span>
+                    <span>Showing one booking only{rows[0]?.BookingNo ? <> â€” <strong>{rows[0].BookingNo}</strong></> : ''}.</span>
                     <button className="btn-sm" onClick={() => setParams({})}>Show all bookings</button>
                 </div>
             )}
@@ -128,12 +130,12 @@ export default function HistoricalLinking() {
                                                 {r.BookingNo} <ExternalLink size={11} style={{ display: 'inline', verticalAlign: 'middle' }} />
                                             </Link>
                                             <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
-                                                booked {dt(r.BookingDate)} · payment #{r.PaymentID}
+                                                booked {dt(r.BookingDate)} Â· payment #{r.PaymentID}
                                             </div>
                                         </td>
-                                        <td style={td}>{r.PartyName || '—'}</td>
+                                        <td style={td}>{r.PartyName || 'â€”'}</td>
                                         <td style={td}>
-                                            <div>{[r.ModelName, r.VariantName].filter(Boolean).join(' ') || '—'}</div>
+                                            <div>{[r.ModelName, r.VariantName].filter(Boolean).join(' ') || 'â€”'}</div>
                                             {r.ChasisNo && <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{r.ChasisNo}</div>}
                                         </td>
                                         <td style={td}>{dt(r.ReceivedAt)}</td>
@@ -142,7 +144,7 @@ export default function HistoricalLinking() {
                                         <td style={td}>
                                             {r.VoucherNo
                                                 ? <span style={{ color: '#0f766e', fontWeight: 600 }}>{r.VoucherNo}
-                                                      <span style={{ color: '#94a3b8', fontWeight: 400 }}> · {dt(r.LinkedVoucherDate)}</span>
+                                                      <span style={{ color: '#94a3b8', fontWeight: 400 }}> Â· {dt(r.LinkedVoucherDate)}</span>
                                                   </span>
                                                 : <span style={{ color: '#b45309', fontWeight: 600 }}>Not linked</span>}
                                         </td>
@@ -150,7 +152,7 @@ export default function HistoricalLinking() {
                                             {canManageReferences && <button className="btn-sm" onClick={() => setReferenceFor(r)}>Voucher references</button>}
                                             {r.VoucherID
                                                 ? <button className="btn-sm" onClick={() => unlink(r)}
-                                                          title="Remove the link — the voucher stays exactly as it is in the ledger">Unlink</button>
+                                                          title="Remove the link â€” the voucher stays exactly as it is in the ledger">Unlink</button>
                                                 : <button className="btn-sm" onClick={() => setLinkFor(r)}
                                                           style={{ background: '#1e40af', color: 'white', border: 'none' }}>
                                                       <Link2 size={12} /> Link voucher
@@ -162,7 +164,7 @@ export default function HistoricalLinking() {
                             {!busy && rows.length === 0 && (
                                 <tr><td colSpan={8} style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>
                                     {tab === 'unlinked'
-                                        ? 'Nothing waiting — every historical payment is tied to its ledger voucher.'
+                                        ? 'Nothing waiting â€” every historical payment is tied to its ledger voucher.'
                                         : 'Nothing here yet.'}
                                 </td></tr>
                             )}

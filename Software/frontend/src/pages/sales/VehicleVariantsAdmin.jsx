@@ -1,5 +1,6 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 /**
- * Sales — Vehicle Variants admin.
+ * Sales â€” Vehicle Variants admin.
  *
  * Per decision #1: each Variant has its own standard price, wholesale price,
  * standard Master incentive, and tax treatment (decision #26).
@@ -20,9 +21,13 @@ const TAX_TREATMENTS = ['NoTax', 'WHTWithheld', 'PlusGST_PrepayRequired', 'PlusG
 const fmtN = (n) => Number(n || 0).toLocaleString('en-PK');
 
 export default function VehicleVariantsAdmin() {
+    const salesAccess=useSalesAccess('variants');
+
     const { hasModule } = useAuth();
+    const canCreate=salesAccess.allows('insert',hasModule('sales_admin_settings'));
+    const canDelete=salesAccess.allows('delete',hasModule('sales_admin_settings'));
     const { confirm: confirmAction } = useFeedback();
-    const canEdit = hasModule('sales_admin_settings');
+    const canEdit = salesAccess.allows('edit', hasModule('sales_admin_settings'));
     const [rows, setRows] = useState([]);
     const [models, setModels] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -51,7 +56,7 @@ export default function VehicleVariantsAdmin() {
         } catch (e) { flash('err', e.response?.data?.error || e.message); }
         setLoading(false);
     }, [modelFilter, search, activeOnly]);
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
 
     const toggleActive = async (v) => {
         try { await axios.put(`${API}/sales/variants/${v.VariantID}`, { IsActive: !v.IsActive }); flash('ok', 'Updated'); load(); }
@@ -76,7 +81,7 @@ export default function VehicleVariantsAdmin() {
                 subtitle="Trims and pricing per model. Standard Master incentive + tax treatment set here."
                 actions={
                     <>
-                        {canEdit && (
+                        {canCreate && (
                             <button type="button" className="erp-btn erp-btn-primary" onClick={() => setShowCreate(true)}>
                                 <Plus size={14} /> New Variant
                             </button>
@@ -93,12 +98,12 @@ export default function VehicleVariantsAdmin() {
             <div className="card" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'white', padding: '0 12px', border: '1px solid #cbd5e1', borderRadius: 8, height: 38, minWidth: 240 }}>
                     <Search size={16} />
-                    <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search code / name…" style={{ border: 'none', outline: 'none', flex: 1, fontSize: '0.875rem' }} />
+                    <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search code / nameâ€¦" style={{ border: 'none', outline: 'none', flex: 1, fontSize: '0.875rem' }} />
                 </div>
                 <select value={modelFilter} onChange={e => setModelFilter(e.target.value)}
                     style={{ padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: 6, fontSize: '0.875rem' }}>
                     <option value="">All models</option>
-                    {models.map(m => <option key={m.ModelID} value={m.ModelID}>{m.ModelCode} — {m.ModelName}</option>)}
+                    {models.map(m => <option key={m.ModelID} value={m.ModelID}>{m.ModelCode} â€” {m.ModelName}</option>)}
                 </select>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem' }}>
                     <input type="checkbox" checked={activeOnly} onChange={e => setActiveOnly(e.target.checked)} /> Active only
@@ -110,7 +115,7 @@ export default function VehicleVariantsAdmin() {
                 {rows.length === 0 ? (
                     <div style={{ padding: 32, textAlign: 'center', color: '#64748b' }}>
                         <Layers size={32} style={{ opacity: 0.4 }} />
-                        <div style={{ marginTop: 8 }}>{loading ? 'Loading…' : 'No variants. Create a model first.'}</div>
+                        <div style={{ marginTop: 8 }}>{loading ? 'Loadingâ€¦' : 'No variants. Create a model first.'}</div>
                     </div>
                 ) : (
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
@@ -127,7 +132,7 @@ export default function VehicleVariantsAdmin() {
                                 <tr key={v.VariantID} style={{ borderBottom: '1px solid #f1f5f9' }}>
                                     <Td mono color="#475569">{v.VariantCode}</Td>
                                     <Td><strong>{v.VariantName}</strong></Td>
-                                    <Td style={{ fontSize: '0.78rem', color: '#64748b' }}>{v.ModelCode} · {v.BrandName}</Td>
+                                    <Td style={{ fontSize: '0.78rem', color: '#64748b' }}>{v.ModelCode} Â· {v.BrandName}</Td>
                                     <Td align="right">{fmtN(v.StandardPrice)}</Td>
                                     <Td align="right" style={{ color: '#64748b' }}>{fmtN(v.WholesalePrice)}</Td>
                                     <Td align="right" style={{ color: '#15803d', fontWeight: 600 }}>{fmtN(v.StandardIncentiveAmount)}</Td>
@@ -138,7 +143,7 @@ export default function VehicleVariantsAdmin() {
                                         <div style={{ display: 'flex', gap: 4 }}>
                                             {canEdit && <button className="btn-icon" onClick={() => setEditItem(v)} title="Edit"><Pencil size={14} /></button>}
                                             {canEdit && <button className="btn-icon" onClick={() => toggleActive(v)} title={v.IsActive ? 'Deactivate' : 'Activate'} style={{ color: v.IsActive ? '#b45309' : '#15803d' }}><Power size={14} /></button>}
-                                            {canEdit && <button className="btn-icon" onClick={() => remove(v)} title="Delete" style={{ color: '#b91c1c' }}><Trash2 size={14} /></button>}
+                                            {canDelete && <button className="btn-icon" onClick={() => remove(v)} title="Delete" style={{ color: '#b91c1c' }}><Trash2 size={14} /></button>}
                                         </div>
                                     </Td>
                                 </tr>
@@ -193,8 +198,8 @@ function VariantEditor({ item, models, onClose, onSaved }) {
             {err && <Err>{err}</Err>}
             <Field label="Model *">
                 <select value={modelId} onChange={e => setModelId(e.target.value)} disabled={!isNew} style={inputStyle}>
-                    <option value="">— Pick model —</option>
-                    {models.map(m => <option key={m.ModelID} value={m.ModelID}>{m.ModelCode} — {m.ModelName}</option>)}
+                    <option value="">â€” Pick model â€”</option>
+                    {models.map(m => <option key={m.ModelID} value={m.ModelID}>{m.ModelCode} â€” {m.ModelName}</option>)}
                 </select>
             </Field>
             <Field label="Variant Code *"><input value={code} onChange={e => setCode(e.target.value)} disabled={!isNew} placeholder="e.g. CT-1.5-LUX" style={inputStyle} /></Field>
@@ -203,7 +208,7 @@ function VariantEditor({ item, models, onClose, onSaved }) {
                 <Field label="Standard Price (PKR) *" flex><input type="number" value={sp} onChange={e => setSp(e.target.value)} style={inputStyle} /></Field>
                 <Field label="Wholesale Price (PKR) *" flex><input type="number" value={wp} onChange={e => setWp(e.target.value)} style={inputStyle} /></Field>
             </div>
-            <Field label="Minimum Booking Amount (PKR) — required before booking can advance from PendingBookingPayment">
+            <Field label="Minimum Booking Amount (PKR) â€” required before booking can advance from PendingBookingPayment">
                 <input type="number" value={minBook} onChange={e => setMinBook(e.target.value)} placeholder="0 = no minimum required" style={inputStyle} />
             </Field>
             <div style={{ display: 'flex', gap: 10 }}>

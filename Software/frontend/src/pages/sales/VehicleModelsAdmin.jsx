@@ -1,6 +1,7 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 /**
- * Sales — Vehicle Models admin (CRUD).
- * Per locked decision #1: Models are the top of Model → Variant → Vehicle hierarchy.
+ * Sales â€” Vehicle Models admin (CRUD).
+ * Per locked decision #1: Models are the top of Model â†’ Variant â†’ Vehicle hierarchy.
  */
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
@@ -12,9 +13,13 @@ import { useFeedback } from '../../context/FeedbackContext';
 const API = '/api';
 
 export default function VehicleModelsAdmin() {
+    const salesAccess=useSalesAccess('models');
+
     const { hasModule } = useAuth();
+    const canCreate=salesAccess.allows('insert',hasModule('sales_admin_settings'));
+    const canDelete=salesAccess.allows('delete',hasModule('sales_admin_settings'));
     const { confirm: confirmAction } = useFeedback();
-    const canEdit = hasModule('sales_admin_settings');
+    const canEdit = salesAccess.allows('edit', hasModule('sales_admin_settings'));
     const [rows, setRows] = useState([]);
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState('');
@@ -36,7 +41,7 @@ export default function VehicleModelsAdmin() {
         } catch (e) { flash('err', e.response?.data?.error || e.message); }
         setLoading(false);
     }, [activeOnly, search]);
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
 
     const toggleActive = async (m) => {
         try { await axios.put(`${API}/sales/models/${m.ModelID}`, { IsActive: !m.IsActive }); flash('ok', m.IsActive ? 'Deactivated' : 'Activated'); load(); }
@@ -61,7 +66,7 @@ export default function VehicleModelsAdmin() {
                 subtitle="Top-level model catalog. Variants are added per Model from the Variants page."
                 actions={
                     <>
-                        {canEdit && (
+                        {canCreate && (
                             <button type="button" className="erp-btn erp-btn-primary" onClick={() => setShowCreate(true)}>
                                 <Plus size={14} /> New Model
                             </button>
@@ -78,7 +83,7 @@ export default function VehicleModelsAdmin() {
             <div className="card" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'white', padding: '0 12px', border: '1px solid #cbd5e1', borderRadius: 8, height: 38, minWidth: 240 }}>
                     <Search size={16} />
-                    <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search code / name / brand…" style={{ border: 'none', outline: 'none', flex: 1, fontSize: '0.875rem' }} />
+                    <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search code / name / brandâ€¦" style={{ border: 'none', outline: 'none', flex: 1, fontSize: '0.875rem' }} />
                 </div>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem' }}>
                     <input type="checkbox" checked={activeOnly} onChange={e => setActiveOnly(e.target.checked)} /> Active only
@@ -90,7 +95,7 @@ export default function VehicleModelsAdmin() {
                 {rows.length === 0 ? (
                     <div style={{ padding: 32, textAlign: 'center', color: '#64748b' }}>
                         <Car size={32} style={{ opacity: 0.4 }} />
-                        <div style={{ marginTop: 8 }}>{loading ? 'Loading…' : 'No models. Click + New Model to start.'}</div>
+                        <div style={{ marginTop: 8 }}>{loading ? 'Loadingâ€¦' : 'No models. Click + New Model to start.'}</div>
                     </div>
                 ) : (
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
@@ -112,7 +117,7 @@ export default function VehicleModelsAdmin() {
                                         <div style={{ display: 'flex', gap: 4 }}>
                                             {canEdit && <button className="btn-icon" onClick={() => setEditItem(r)} title="Edit"><Pencil size={14} /></button>}
                                             {canEdit && <button className="btn-icon" onClick={() => toggleActive(r)} title={r.IsActive ? 'Deactivate' : 'Activate'} style={{ color: r.IsActive ? '#b45309' : '#15803d' }}><Power size={14} /></button>}
-                                            {canEdit && <button className="btn-icon" onClick={() => remove(r)} title="Delete" style={{ color: '#b91c1c' }}><Trash2 size={14} /></button>}
+                                            {canDelete && <button className="btn-icon" onClick={() => remove(r)} title="Delete" style={{ color: '#b91c1c' }}><Trash2 size={14} /></button>}
                                         </div>
                                     </Td>
                                 </tr>

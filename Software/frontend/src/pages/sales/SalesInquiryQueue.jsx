@@ -1,5 +1,6 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 /**
- * Sales — Inquiry Queue
+ * Sales â€” Inquiry Queue
  *
  * Shows CRO-logged Sales (ProductInfo) inquiries. Managers assign them to
  * executives; executives see their own queue and can either Convert to Booking
@@ -41,9 +42,10 @@ const TABS = [
 ];
 
 export default function SalesInquiryQueue() {
+    const salesAccess=useSalesAccess('inquiries');
     const { hasModule, user } = useAuth();
     const navigate = useNavigate();
-    const canAssign = hasModule('sales_agm') || hasModule('sales_gm') || hasModule('sales_admin_settings');
+    const canAssign = salesAccess.allows('edit', hasModule('sales_agm') || hasModule('sales_gm') || hasModule('sales_admin_settings'));
 
     const [rows, setRows] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -62,7 +64,7 @@ export default function SalesInquiryQueue() {
         } catch (e) { flash('err', e.response?.data?.error || e.message); }
         setLoading(false);
     }, [tab]);
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
 
     const drop = async (row) => {
         const reason = window.prompt(`Drop inquiry "${row.Subject}" back to Unassigned. Reason:`);
@@ -112,7 +114,7 @@ export default function SalesInquiryQueue() {
                 {rows.length === 0 ? (
                     <div style={{ padding: 40, textAlign: 'center', color: '#94a3b8' }}>
                         <Headphones size={32} style={{ opacity: 0.4 }} />
-                        <div style={{ marginTop: 8 }}>{loading ? 'Loading…' : 'No inquiries in this view.'}</div>
+                        <div style={{ marginTop: 8 }}>{loading ? 'Loadingâ€¦' : 'No inquiries in this view.'}</div>
                     </div>
                 ) : (
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
@@ -152,10 +154,10 @@ export default function SalesInquiryQueue() {
                                             {r.AssignedSalesExecutiveID ? (
                                                 <>
                                                     <div style={{ fontWeight: 600 }}>{r.AssignedExecutiveName}</div>
-                                                    <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>by {r.AssignedByName} · {new Date(r.AssignedAt).toLocaleDateString()}</div>
+                                                    <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>by {r.AssignedByName} Â· {new Date(r.AssignedAt).toLocaleDateString()}</div>
                                                 </>
                                             ) : (
-                                                <span style={{ color: '#94a3b8' }}>— unassigned —</span>
+                                                <span style={{ color: '#94a3b8' }}>â€” unassigned â€”</span>
                                             )}
                                             {r.AssignmentNotes && <div style={{ marginTop: 4, padding: 4, background: '#f1f5f9', borderRadius: 4, fontSize: '0.7rem', color: '#475569', whiteSpace: 'pre-wrap' }}>{r.AssignmentNotes}</div>}
                                         </Td>
@@ -166,7 +168,7 @@ export default function SalesInquiryQueue() {
                                                     <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{r.ConvertedBookingStatus}</div>
                                                 </a>
                                             ) : (
-                                                <span style={{ color: '#94a3b8' }}>—</span>
+                                                <span style={{ color: '#94a3b8' }}>â€”</span>
                                             )}
                                         </Td>
                                         <Td>
@@ -189,7 +191,7 @@ export default function SalesInquiryQueue() {
                                                         <button className="btn-sm" onClick={() => setCloseFor(r)} title="Close (no-sale)">
                                                             <X size={12} /> Close
                                                         </button>
-                                                        <button className="btn-sm" onClick={() => drop(r)} title="Return to Unassigned">↺</button>
+                                                        <button className="btn-sm" onClick={() => drop(r)} title="Return to Unassigned">â†º</button>
                                                     </>
                                                 )}
                                             </div>
@@ -242,7 +244,7 @@ function AssignModal({ row, onClose, onSaved }) {
     };
 
     return (
-        <Shell title={`Assign inquiry — ${row.Subject}`} onClose={onClose}>
+        <Shell title={`Assign inquiry â€” ${row.Subject}`} onClose={onClose}>
             {err && <Err>{err}</Err>}
             <div style={{ padding: 10, background: '#f8fafc', borderRadius: 6, marginBottom: 12, fontSize: '0.85rem' }}>
                 <div><strong>Customer:</strong> {row.ContactName} ({row.ContactPhone})</div>
@@ -250,10 +252,10 @@ function AssignModal({ row, onClose, onSaved }) {
             </div>
             <Field label="Sales Executive *">
                 <select value={exeId} onChange={e => setExeId(e.target.value)} style={inputStyle}>
-                    <option value="">— Pick executive —</option>
+                    <option value="">â€” Pick executive â€”</option>
                     {executives.map(e => (
                         <option key={e.EmployeeID} value={e.EmployeeID}>
-                            {e.EmployeeName} {e.DesignationName ? `· ${e.DesignationName}` : ''}
+                            {e.EmployeeName} {e.DesignationName ? `Â· ${e.DesignationName}` : ''}
                         </option>
                     ))}
                 </select>
@@ -287,7 +289,7 @@ function CloseModal({ row, onClose, onSaved }) {
         <Shell title="Close inquiry (no-sale outcome)" onClose={onClose}>
             {err && <Err>{err}</Err>}
             <p style={{ fontSize: '0.85rem', color: '#475569' }}>
-                Use this when the inquiry won't result in a booking — wrong-number, customer chose competitor, out-of-stock, etc.
+                Use this when the inquiry won't result in a booking â€” wrong-number, customer chose competitor, out-of-stock, etc.
                 Closed inquiries stay in history.
             </p>
             <Field label="Reason *">

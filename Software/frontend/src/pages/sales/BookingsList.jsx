@@ -1,7 +1,8 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 /**
- * Sales — Bookings list.
+ * Sales â€” Bookings list.
  * Filters by booking date, status, search, "assigned to me" (executive view).
- * Click a row → /sales/bookings/:id for the detail view.
+ * Click a row â†’ /sales/bookings/:id for the detail view.
  */
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -47,8 +48,9 @@ const STATUS_TONE = {
 };
 
 export default function BookingsList({ cancelled = false }) {
+    const salesAccess=useSalesAccess('bookings');
     const { hasModule } = useAuth();
-    const canCreate = ['sales_executive','sales_agm','sales_gm','sales_admin_pricing','sales_admin_settings','sales_master_settlement','sales_reports'].some(key => hasModule(key));
+    const canCreate = salesAccess.allows('insert', ['sales_executive','sales_agm','sales_gm','sales_admin_pricing','sales_admin_settings','sales_master_settlement','sales_reports'].some(key => hasModule(key)));
     const navigate = useNavigate();
 
     const [rows, setRows] = useState([]);
@@ -90,7 +92,7 @@ export default function BookingsList({ cancelled = false }) {
         }
         if (currentRequest === requestId.current) setLoading(false);
     }, [cancelled, statusFilter, assignedToMe, search, dateFrom, dateTo]);
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -185,12 +187,12 @@ export default function BookingsList({ cancelled = false }) {
                                                 </span>
                                             )}
                                         </Td>
-                                        <Td mono style={{ whiteSpace: 'nowrap' }}>{b.DMSBookingNumber || '—'}</Td>
+                                        <Td mono style={{ whiteSpace: 'nowrap' }}>{b.DMSBookingNumber || 'â€”'}</Td>
                                         <Td style={{ whiteSpace: 'nowrap' }}>{fmtDate(b.BookingDate || b.CreatedAt)}</Td>
                                         <Td style={{ whiteSpace: 'nowrap' }}>{b.PromisedDeliveryMonth ? new Date(b.PromisedDeliveryMonth).toLocaleDateString('en-PK', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'Not set'}</Td>
                                         <Td>
                                             <div style={{ fontWeight: 500 }}>{b.PartyName}</div>
-                                            <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{b.PartyType} {b.CorporatePONumber ? `· PO ${b.CorporatePONumber}` : ''}</div>
+                                            <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{b.PartyType} {b.CorporatePONumber ? `Â· PO ${b.CorporatePONumber}` : ''}</div>
                                         </Td>
                                         <Td>
                                             <strong>{b.VariantCode}</strong>
@@ -201,9 +203,9 @@ export default function BookingsList({ cancelled = false }) {
                                         <Td align="right" style={{ color: b.DiscountAmount > 0 ? '#b91c1c' : '#94a3b8' }}>{fmtN(b.DiscountAmount)}</Td>
                                         <Td align="right" style={{ color: b.AmountPaidToDate >= b.NegotiatedPrice ? '#15803d' : '#b45309', fontWeight: 600 }}>{fmtN(b.AmountPaidToDate)}</Td>
                                         <Td><StatusPill tone={STATUS_TONE[b.Status] || 'slate'}>{b.Status}</StatusPill></Td>
-                                        <Td mono style={{ color: '#475569', fontSize: '0.78rem' }}>{b.AllocatedChasisNo || '—'}</Td>
-                                        <Td style={{ fontSize: '0.78rem' }}>{b.SalesExecutiveName?.trim() || '—'}</Td>
-                                        {cancelled && <><Td>{fmtDate(b.CancelledAt) || '—'}</Td><Td>{b.CancellationReason || '—'}</Td></>}
+                                        <Td mono style={{ color: '#475569', fontSize: '0.78rem' }}>{b.AllocatedChasisNo || 'â€”'}</Td>
+                                        <Td style={{ fontSize: '0.78rem' }}>{b.SalesExecutiveName?.trim() || 'â€”'}</Td>
+                                        {cancelled && <><Td>{fmtDate(b.CancelledAt) || 'â€”'}</Td><Td>{b.CancellationReason || 'â€”'}</Td></>}
                                     </tr>
                                 );
                             })}

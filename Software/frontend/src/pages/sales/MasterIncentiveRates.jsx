@@ -1,3 +1,4 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
@@ -9,7 +10,10 @@ import { Shell, Field, Actions, Err, inputStyle } from './VehicleModelsAdmin';
 const fmt = v => Number(v || 0).toLocaleString('en-PK', { minimumFractionDigits: 2 });
 const day = v => String(v || '').slice(0, 10);
 export default function MasterIncentiveRates() {
-    const { hasModule } = useAuth(), canEdit = hasModule('sales_admin_settings');
+    const salesAccess=useSalesAccess('master_rates');
+
+    const { hasModule } = useAuth(), canEdit = salesAccess.allows('edit', hasModule('sales_admin_settings'));
+    const canCreate=salesAccess.allows('insert',hasModule('sales_admin_settings'));
     const [variants, setVariants] = useState([]), [rows, setRows] = useState([]), [variant, setVariant] = useState('');
     const [loading, setLoading] = useState(false), [error, setError] = useState(''), [open, setOpen] = useState(false);
     const [ending, setEnding] = useState(null);
@@ -18,22 +22,22 @@ export default function MasterIncentiveRates() {
         try { const r = await axios.get('/api/sales/master-incentive/rates', { params: { variantId: variant || undefined } }); setRows(r.data); }
         catch (e) { setError(e.response?.data?.error || e.message); } finally { setLoading(false); }
     }, [variant]);
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
     useEffect(() => { axios.get('/api/sales/master-incentive/rate-options').then(r => setVariants(r.data)).catch(e => setError(e.response?.data?.error || e.message)); }, []);
     const options = variants.map(v => ({ id: v.VariantID, label: v.VariantName, sub: v.ModelName || v.VariantCode }));
     return <div style={{ display: 'grid', gap: 12 }}>
-        <ErpControlPanel title="Master Incentive Rates" subtitle="Set each variant’s incentive for a date range. Previous rates remain in history."
+        <ErpControlPanel title="Master Incentive Rates" subtitle="Set each variantâ€™s incentive for a date range. Previous rates remain in history."
             actions={<>{hasModule('accounting_setup') && <Link className="erp-btn" to="/accounting/setup">Accounting Setup</Link>}
-                {canEdit && <button className="erp-btn erp-btn-primary" onClick={() => setOpen(true)}><Plus size={14} /> Add rate</button>}
+                {canCreate && <button className="erp-btn erp-btn-primary" onClick={() => setOpen(true)}><Plus size={14} /> Add rate</button>}
                 <button className="erp-btn" disabled={loading} onClick={load}><RefreshCw size={14} /> Refresh</button></>} />
         {error && <Err>{error}</Err>}
         <div className="card"><SearchableSelect value={variant} onChange={setVariant} options={options} placeholder="All variants" /></div>
         <div className="card" style={{ overflowX: 'auto' }}><table className="erp-table" style={{ width: '100%' }}>
             <thead><tr>{['Variant', 'From date', 'To date', 'Amount per booking (PKR)', 'Period', 'Notes', 'Created by', 'Actions'].map(h => <th key={h}>{h}</th>)}</tr></thead>
             <tbody>{rows.map(r => <tr key={r.RateID}><td><strong>{r.VariantName}</strong><div>{r.ModelName}</div></td><td>{day(r.EffectiveFrom)}</td><td>{day(r.EffectiveTo)}</td>
-                <td>{fmt(r.AmountPerBooking)}</td><td>{r.PeriodStatus}</td><td>{r.Notes || '—'}</td><td>{r.CreatedByName}</td>
+                <td>{fmt(r.AmountPerBooking)}</td><td>{r.PeriodStatus}</td><td>{r.Notes || 'â€”'}</td><td>{r.CreatedByName}</td>
                 <td>{canEdit && <button className="erp-btn" onClick={() => setEnding(r)}>End rate earlier</button>}</td></tr>)}
-                {!rows.length && <tr><td colSpan={8}>{loading ? 'Loading rates…' : 'No rates saved for this selection.'}</td></tr>}</tbody>
+                {!rows.length && <tr><td colSpan={8}>{loading ? 'Loading ratesâ€¦' : 'No rates saved for this selection.'}</td></tr>}</tbody>
         </table></div>
         {open && <RateModal options={options} initialVariant={variant} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); load(); }} />}
         {ending && <EndRateModal row={ending} onClose={() => setEnding(null)} onSaved={() => { setEnding(null); load(); }} />}
@@ -46,7 +50,7 @@ function EndRateModal({ row, onClose, onSaved }) {
         try { await axios.post(`/api/sales/master-incentive/rates/${row.RateID}/end`, { EffectiveTo: to, ExpectedTo: day(row.EffectiveTo), Reason: reason }); onSaved(); }
         catch (e) { setError(e.response?.data?.error || e.message); } finally { setBusy(false); }
     };
-    return <Shell title={`End rate — ${row.VariantName}`} onClose={onClose}>
+    return <Shell title={`End rate â€” ${row.VariantName}`} onClose={onClose}>
         {error && <Err>{error}</Err>}<p>Keep this rate through the selected date, then add the replacement rate from the following day. Existing accrued amounts remain unchanged.</p>
         <Field label="Last effective date"><input type="date" min={day(row.EffectiveFrom)} max={day(row.EffectiveTo)} value={to} onChange={e => setTo(e.target.value)} style={inputStyle} /></Field>
         <Field label="Reason"><textarea maxLength={500} value={reason} onChange={e => setReason(e.target.value)} style={inputStyle} /></Field>

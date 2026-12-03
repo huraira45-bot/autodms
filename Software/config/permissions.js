@@ -233,6 +233,15 @@ const SECTIONS = [
     },
 ];
 
+// Every Sales page has its own explicit controls; legacy authorities remain separate.
+const salesPages = require('../shared/salesAccess.json');
+SECTIONS.splice(SECTIONS.findIndex(s=>s.items.some(i=>i.key==='sales_executive')),0,{
+ name:'VEHICLE SALES ? INDIVIDUAL FORMS',salesIndividual:true,items:salesPages.forms.map(f=>({key:f.key,label:f.label,kind:'document'})).concat([{key:'admin:booking_month_locks',label:'Booking Month Locks (Administrator only)',kind:'workflow',adminOnly:true}])
+});
+const salesReportSection=SECTIONS.find(s=>s.items.some(i=>i.key==='report:vehicle_gr'));
+salesReportSection.items=salesPages.reports.map(r=>({key:r.key,label:r.label,kind:'report'}));
+salesReportSection.salesIndividual=true;
+
 const ACTIONS = ['view', 'insert', 'edit', 'delete'];
 
 /**

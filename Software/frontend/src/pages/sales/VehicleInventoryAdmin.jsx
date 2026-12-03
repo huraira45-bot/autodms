@@ -1,7 +1,8 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 import VehicleFreightSlips from './VehicleFreightSlips';
 import VehicleSwapDialog from './VehicleSwapDialog';
 /**
- * Sales — Vehicle Inventory admin (per-VIN list).
+ * Sales â€” Vehicle Inventory admin (per-VIN list).
  *
  * Receive (status flip): sales_master_settlement.
  * Allocate (link to a booking): handled from a separate "Allocation" page in Phase 3.
@@ -36,11 +37,12 @@ const STATUS_STYLES = {
 const STATUSES = ['AtMaster', 'InTransit', 'AtDealer', 'Allocated', 'Delivered', 'Returned'];
 
 export default function VehicleInventoryAdmin() {
+    const salesAccess=useSalesAccess('inventory');
     const { hasModule } = useAuth();
     const { confirm: confirmAction } = useFeedback();
-    const canCreate = hasModule('sales_admin_settings') || hasModule('sales_master_settlement');
-    const canUpdate = canCreate;
-    const canDelete = hasModule('sales_admin_settings');
+    const canCreate = salesAccess.allows('insert', hasModule('sales_admin_settings') || hasModule('sales_master_settlement'));
+    const canUpdate = salesAccess.allows('edit', hasModule('sales_admin_settings') || hasModule('sales_master_settlement'));
+    const canDelete = salesAccess.allows('delete', hasModule('sales_admin_settings'));
 
     const [rows, setRows] = useState([]);
     const [variants, setVariants] = useState([]);
@@ -111,7 +113,7 @@ export default function VehicleInventoryAdmin() {
             <div className="card" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'white', padding: '0 12px', border: '1px solid #cbd5e1', borderRadius: 8, height: 38, minWidth: 220 }}>
                     <Search size={16} />
-                    <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Chassis / engine / color…" style={{ border: 'none', outline: 'none', flex: 1, fontSize: '0.875rem' }} />
+                    <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Chassis / engine / colorâ€¦" style={{ border: 'none', outline: 'none', flex: 1, fontSize: '0.875rem' }} />
                 </div>
                 <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} style={{ padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: 6, fontSize: '0.875rem' }}>
                     <option value="">All statuses</option>
@@ -133,7 +135,7 @@ export default function VehicleInventoryAdmin() {
                 {rows.length === 0 ? (
                     <div style={{ padding: 32, textAlign: 'center', color: '#64748b' }}>
                         <Truck size={32} style={{ opacity: 0.4 }} />
-                        <div style={{ marginTop: 8 }}>{loading ? 'Loading…' : 'No vehicles match.'}</div>
+                        <div style={{ marginTop: 8 }}>{loading ? 'Loadingâ€¦' : 'No vehicles match.'}</div>
                     </div>
                 ) : (
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
@@ -153,11 +155,11 @@ export default function VehicleInventoryAdmin() {
                                         <Td mono color="#475569">{v.ChasisNo}</Td>
                                         <Td mono color="#64748b">{v.EngineNo}</Td>
                                         <Td><strong>{v.VariantCode}</strong><div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{v.VariantName}</div></Td>
-                                        <Td>{v.Color || '—'}</Td>
+                                        <Td>{v.Color || 'â€”'}</Td>
                                         <Td><Pill bg={v.AllocationType === 'OpenAllocation' ? '#fef3c7' : '#dbeafe'} col={v.AllocationType === 'OpenAllocation' ? '#92400e' : '#1e40af'}>{v.AllocationType === 'OpenAllocation' ? 'OPEN' : 'BOOKED'}</Pill></Td>
-                                        <Td><Pill bg={st.bg} col={st.col}>{locked ? 'Delivered' : v.Status === 'Allocated' ? (v.RecordedStockPosition || 'AtDealer') : v.Status}</Pill>{!locked && v.Status === 'Allocated' && <div><small>Allocated — included in stock</small></div>}</Td>
-                                        <Td mono color="#1e40af">{v.CurrentBookingNo || '—'}</Td>
-                                        <Td style={{ fontSize: '0.78rem' }}>{v.Location || '—'}</Td>
+                                        <Td><Pill bg={st.bg} col={st.col}>{locked ? 'Delivered' : v.Status === 'Allocated' ? (v.RecordedStockPosition || 'AtDealer') : v.Status}</Pill>{!locked && v.Status === 'Allocated' && <div><small>Allocated â€” included in stock</small></div>}</Td>
+                                        <Td mono color="#1e40af">{v.CurrentBookingNo || 'â€”'}</Td>
+                                        <Td style={{ fontSize: '0.78rem' }}>{v.Location || 'â€”'}</Td>
                                         <Td>
                                             <div style={{ display: 'flex', gap: 4 }}>
                                                 {locked && <span title="Delivered vehicles cannot be edited or deleted" style={{ display: 'inline-flex', gap: 4, color: '#64748b' }}><Lock size={14} /> Locked</span>}
@@ -255,8 +257,8 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
             </p>
             <Field label="Variant *">
                 <select value={variantId} onChange={e => { setVariantId(e.target.value); setBookingId(''); setBookingOptions([]); }} disabled={!isNew} style={inputStyle}>
-                    <option value="">— Pick variant —</option>
-                    {variants.map(v => <option key={v.VariantID} value={v.VariantID}>{v.VariantCode} — {v.VariantName}</option>)}
+                    <option value="">â€” Pick variant â€”</option>
+                    {variants.map(v => <option key={v.VariantID} value={v.VariantID}>{v.VariantCode} â€” {v.VariantName}</option>)}
                 </select>
             </Field>
             <div style={{ display: 'flex', gap: 10 }}>
@@ -270,8 +272,8 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
             <div style={{ display: 'flex', gap: 10 }}>
                 <Field label="Allocation Type *" flex>
                     <select value={allocType} onChange={e => { setAllocType(e.target.value); setBookingId(''); setBookingOptions([]); }} disabled={!isNew} style={inputStyle}>
-                        <option value="Booked">Booked (ours — paid to Master)</option>
-                        <option value="OpenAllocation">Open Allocation (Master's — memo-only)</option>
+                        <option value="Booked">Booked (ours â€” paid to Master)</option>
+                        <option value="OpenAllocation">Open Allocation (Master's â€” memo-only)</option>
                     </select>
                 </Field>
                 <Field label="Status *" flex>

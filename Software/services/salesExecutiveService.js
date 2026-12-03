@@ -15,6 +15,7 @@ function employeeId(value) {
 }
 
 function canManage(user) {
+    if(user?.permissions?.includes('sales_individual_access'))return Number(user?.groupId)===1||user.permissions.includes('sales_form_executives:edit');
     return Number(user?.groupId) === 1 || user?.modules?.includes('sales_admin_settings')
         || user?.permissions?.includes('sales_admin_settings');
 }

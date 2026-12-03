@@ -1,5 +1,6 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 /**
- * Sales — Negotiation Queue.
+ * Sales â€” Negotiation Queue.
  *
  * For sales_admin_pricing role. Approve or reject discount proposals with comments.
  * Approving snapshots NegotiatedPrice onto the booking + advances state.
@@ -17,8 +18,9 @@ const API = '/api';
 const fmtN = (n) => Number(n || 0).toLocaleString('en-PK');
 
 export default function NegotiationQueue() {
+    const salesAccess=useSalesAccess('negotiations');
     const { hasModule } = useAuth();
-    const canApprove = hasModule('sales_admin_pricing');
+    const canApprove = salesAccess.allows('edit', hasModule('sales_admin_pricing')) && (hasModule('sales_admin_pricing'));
 
     const [rows, setRows] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -37,7 +39,7 @@ export default function NegotiationQueue() {
         } catch (e) { flash('err', e.response?.data?.error || e.message); }
         setLoading(false);
     }, [statusFilter]);
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -69,7 +71,7 @@ export default function NegotiationQueue() {
                 {rows.length === 0 ? (
                     <div style={{ padding: 32, textAlign: 'center', color: '#94a3b8' }}>
                         <AlertTriangle size={28} style={{ opacity: 0.4 }} />
-                        <div style={{ marginTop: 8 }}>{loading ? 'Loading…' : statusFilter === 'Pending' ? 'No pending discount requests — sales floor is happy.' : 'No matches.'}</div>
+                        <div style={{ marginTop: 8 }}>{loading ? 'Loadingâ€¦' : statusFilter === 'Pending' ? 'No pending discount requests â€” sales floor is happy.' : 'No matches.'}</div>
                     </div>
                 ) : (
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
@@ -146,8 +148,8 @@ function DecisionModal({ item, mode, onClose, onDone }) {
         <Shell title={`${mode === 'approve' ? 'Approve' : 'Reject'} discount on ${item.BookingNo}`} onClose={onClose}>
             {err && <Err>{err}</Err>}
             <div style={{ padding: 10, background: '#f8fafc', borderRadius: 6, marginBottom: 12 }}>
-                <div style={{ fontSize: '0.85rem', marginBottom: 4 }}>{item.PartyName} · {item.VariantName}</div>
-                <div style={{ fontSize: '0.78rem', color: '#475569' }}>Standard: <strong>PKR {fmtN(item.StandardPrice)}</strong> → Proposed: <strong>PKR {fmtN(item.ProposedPrice)}</strong></div>
+                <div style={{ fontSize: '0.85rem', marginBottom: 4 }}>{item.PartyName} Â· {item.VariantName}</div>
+                <div style={{ fontSize: '0.78rem', color: '#475569' }}>Standard: <strong>PKR {fmtN(item.StandardPrice)}</strong> â†’ Proposed: <strong>PKR {fmtN(item.ProposedPrice)}</strong></div>
                 <div style={{ fontSize: '0.78rem', color: '#b91c1c', fontWeight: 600, marginTop: 4 }}>Discount: PKR {fmtN(item.DiscountAmount)} ({Number(item.DiscountPct).toFixed(2)}%)</div>
                 <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: 6 }}><em>Proposer reason:</em> {item.Reason}</div>
             </div>

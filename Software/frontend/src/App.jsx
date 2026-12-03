@@ -1,3 +1,4 @@
+import {salesLocationAllowed} from './context/useSalesAccess';
 import CROAppointments from './pages/CROAppointments';
 import React, { useState, Children } from 'react';
 import axios from 'axios';
@@ -220,9 +221,13 @@ import WorkspaceTopBar      from './components/WorkspaceTopBar';
 import { FeedbackProvider } from './components/FeedbackProvider';
 
 function ProtectedRoute({ moduleKey, anyModules, action = 'view', children }) {
+    const salesLocation=useLocation();
     const { user, loading, hasModule, hasPermission } = useAuth();
     if (loading) return null;
     if (!user) return <Navigate to="/login" replace />;
+    const salesAllowed=salesLocationAllowed(salesLocation,user);
+    if(salesAllowed===false)return <div role="alert" style={{padding:40}}>You do not have permission to access this Sales form or report.</div>;
+    if(salesAllowed===true)return children;
     // `anyModules` = ['cro_workspace','cro_dept_responder','cro_admin'] etc.
     // Pass when a screen is reachable via multiple roles (owner ask 2026-07-04
     // for the CRO Workspace: an advisor granted only cro_dept_responder must

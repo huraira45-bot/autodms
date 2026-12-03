@@ -22,10 +22,11 @@ const REPORT_TABS = [
 
 export default function SalesReportsV2() {
     const { notify } = useFeedback();
-    const { hasModule, hasPermission } = useAuth();
+    const { hasModule, hasPermission, user } = useAuth();
+    const individual=user?.groupId!==1&&user?.permissions?.includes('sales_individual_access');
     const [searchParams, setSearchParams] = useSearchParams();
-    const allowedTabs = REPORT_TABS.filter(([, , , permission]) => hasModule('sales_reports') || hasPermission(permission));
-    const tab = allowedTabs.find(([key]) => key === searchParams.get('tab'))?.[0] || allowedTabs[0]?.[0];
+    const allowedTabs = REPORT_TABS.filter(([, , , permission]) => individual ? hasPermission(permission==='report:booking_register'?'report:customer_balances':permission) : hasModule('sales_reports') || hasPermission(permission));
+    const tab = String(allowedTabs.find(([key]) => key === searchParams.get('tab'))?.[0] || allowedTabs[0]?.[0] || '');
     const setTab = key => setSearchParams({ tab: key });
     const [from, setFrom] = useState(monthStartISO());
     const [to, setTo]     = useState(todayISO());
@@ -36,7 +37,7 @@ export default function SalesReportsV2() {
     const [busy, setBusy] = useState(false);
 
     const load = useCallback(async () => {
-        if (!tab || tab === 'customerBalances') { setBusy(false); return; }
+        if (!tab || tab === 'customerBalances') return;
         setBusy(true);
         try {
             if (tab === 'pipeline') {
@@ -56,7 +57,7 @@ export default function SalesReportsV2() {
         setBusy(false);
     }, [tab, from, to, notify]);
 
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

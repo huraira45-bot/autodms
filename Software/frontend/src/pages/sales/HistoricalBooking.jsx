@@ -1,3 +1,4 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 /**
  * Sales — enter a booking that happened before DealerDesk.
  *
@@ -37,6 +38,7 @@ const STATE_HELP = {
 };
 
 export default function HistoricalBooking() {
+    const salesAccess=useSalesAccess('historical');
     const navigate = useNavigate();
     const { user } = useAuth();
     const executive = useSalesExecutives(user?.employeeId);
@@ -85,7 +87,7 @@ export default function HistoricalBooking() {
     }, []);
 
     useEffect(() => {
-        if (!modelId) { setVariants([]); setVariantId(''); return; }
+        if (!modelId) { const timer=setTimeout(()=>{setVariants([]);setVariantId('');},0);return()=>clearTimeout(timer); }
         (async () => {
             try {
                 const r = await axios.get(`${API}/sales/variants`, { params: { modelId, activeOnly: 1 } });
@@ -96,7 +98,7 @@ export default function HistoricalBooking() {
 
     useEffect(() => {
         const v = variants.find(x => x.VariantID === Number(variantId));
-        setSelectedVariant(v || null);
+        const timer=setTimeout(()=>setSelectedVariant(v || null),0);return()=>clearTimeout(timer);
     }, [variantId, variants]);
 
     // Same customer search as the normal booking form.
@@ -162,7 +164,7 @@ export default function HistoricalBooking() {
 
             <div className="card">
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
-                    <input type="checkbox" checked={extreme} disabled={busy} onChange={e => setExtreme(e.target.checked)} />
+                    <input type="checkbox" checked={extreme} disabled={!salesAccess.allows('insert') || busy} onChange={e => setExtreme(e.target.checked)} />
                     Extreme Historical Booking
                 </label>
                 <p style={{ fontSize: 13, marginBottom: 0 }}>Plain booking and payment data only. No voucher matching, ledger entries, incentives or stock movements.</p>
@@ -182,7 +184,7 @@ export default function HistoricalBooking() {
                 <label style={{ display: 'block', marginTop: 10 }}>Entry notes (optional)</label>
                 <textarea value={entryNotes} maxLength={2000} onChange={e => setEntryNotes(e.target.value)} style={inputStyle} />
             </div>}
-            <div className="card"><BookingExecutiveField choice={executive} disabled={busy} /></div>
+            <div className="card"><BookingExecutiveField choice={executive} disabled={!salesAccess.allows('insert') || busy} /></div>
 
             <div className="card" style={{ background: '#f0f9ff', borderLeft: '3px solid #0369a1', fontSize: '0.85rem', color: '#0c4a6e' }}>
                 {extreme ? <><strong>Extreme Historical Booking:</strong> enter the old deal and record its payment amounts without accounting entries. Voucher numbers are optional text references; no voucher is selected or matched. This mode is fixed when the booking is saved.</> : <><strong>Historical booking:</strong> no voucher or incentive is created. Payments can be matched to vouchers already posted on the customer's account.</>}
@@ -201,7 +203,7 @@ export default function HistoricalBooking() {
                     <div className="form-group">
                         <label>Customer name *</label>
                         <input value={customerName} maxLength={200} onChange={e => setCustomerName(e.target.value)}
-                            placeholder="Type the customer name" style={inputStyle} disabled={busy} />
+                            placeholder="Type the customer name" style={inputStyle} disabled={!salesAccess.allows('insert') || busy} />
                     </div>
                 ) : pickedParty ? (
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 10, background: '#f8fafc', borderRadius: 6 }}>
@@ -268,7 +270,7 @@ export default function HistoricalBooking() {
                         <input type="month" value={promisedMonth} onChange={e => setPromisedMonth(e.target.value)} style={inputStyle} />
                         {extreme && <>
                             <label htmlFor="extreme-dms-number" style={{ display: 'block', marginTop: 10, fontSize: '0.8rem', fontWeight: 600 }}>DMS booking number (optional)</label>
-                            <input id="extreme-dms-number" value={dmsBookingNumber} maxLength={100} disabled={busy}
+                            <input id="extreme-dms-number" value={dmsBookingNumber} maxLength={100} disabled={!salesAccess.allows('insert') || busy}
                                    onChange={e => setDmsBookingNumber(e.target.value)} placeholder="e.g. 1005/70036910" style={inputStyle} />
                         </>}
                     </div>
@@ -310,7 +312,7 @@ export default function HistoricalBooking() {
 
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                 <button className="btn-sm" onClick={() => navigate('/sales/bookings')}>Cancel</button>
-                <button className="btn" onClick={submit} disabled={busy || !ready}>
+                <button className="btn" onClick={submit} disabled={!salesAccess.allows('insert') || busy || !ready}>
                     {busy ? <><Loader2 size={14} className="animate-spin" /> Saving…</> : extreme ? 'Record Extreme Historical Booking' : 'Record historical booking'}
                 </button>
             </div>

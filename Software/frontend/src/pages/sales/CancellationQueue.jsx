@@ -1,3 +1,4 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 /**
  * Sales — Booking Cancellation Queue
  *
@@ -41,6 +42,7 @@ const TABS = [
 ];
 
 export default function CancellationQueue() {
+    const salesAccess=useSalesAccess('cancellations');
     const { user, hasModule } = useAuth();
     const [rows, setRows] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -49,8 +51,8 @@ export default function CancellationQueue() {
     const [actionRow, setActionRow] = useState(null);
     const [actionKind, setActionKind] = useState(null); // 'amApprove' | 'amReject' | 'execute' | 'withdraw'
 
-    const canAM    = hasModule('am_approve');
-    const canAdmin = hasModule('admin_unfinalize') || hasModule('sales_admin_settings');
+    const canAM    = salesAccess.allows('edit') && (hasModule('am_approve'));
+    const canAdmin = salesAccess.allows('edit') && (hasModule('admin_unfinalize') || hasModule('sales_admin_settings'));
 
     const flash = (kind, text) => { setMsg({ kind, text }); setTimeout(() => setMsg(null), 4000); };
 
@@ -62,7 +64,7 @@ export default function CancellationQueue() {
         } catch (e) { flash('err', e.response?.data?.error || e.message); }
         setLoading(false);
     }, []);
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
 
     const tabDef = TABS.find(t => t.key === tab) || TABS[0];
     const filtered = rows.filter(r => tabDef.match(r.Status));

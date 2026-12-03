@@ -1,3 +1,4 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
@@ -7,6 +8,7 @@ import SearchableSelect from '../../components/SearchableSelect';
 import { Err } from './VehicleModelsAdmin';
 
 export default function SalesExecutives() {
+    const salesAccess=useSalesAccess('executives');
     const [rows, setRows] = useState([]);
     const [employeeId, setEmployeeId] = useState('');
     const [search, setSearch] = useState('');
@@ -20,7 +22,7 @@ export default function SalesExecutives() {
         catch (e) { setError(e.response?.data?.error || e.message); }
         finally { setLoading(false); }
     };
-    useEffect(() => { load(); }, []);
+    useEffect(() => {const timer=setTimeout(load,0);return()=>clearTimeout(timer);}, []);
     const save = async (id, enabled) => {
         setBusy(true); setError(''); setMessage('');
         try {
@@ -45,7 +47,7 @@ export default function SalesExecutives() {
                         options={available.map(r => ({ id: r.EmployeeID, label: r.EmployeeName, sub: [r.EmployeeNo, r.DepartmentName, r.DesignationName].filter(Boolean).join(' / ') }))}
                         placeholder={loading ? 'Loading employees...' : 'Choose an employee to enable'} title="Add a sales executive" />
                 </div>
-                <button className="erp-btn erp-btn-primary" onClick={() => save(employeeId, true)} disabled={!employeeId || busy || loading}>
+                <button className="erp-btn erp-btn-primary" onClick={() => save(employeeId, true)} disabled={!salesAccess.allows('edit') || !employeeId || busy || loading}>
                     <UserPlus size={14} /> Enable executive
                 </button>
             </div>
@@ -59,7 +61,7 @@ export default function SalesExecutives() {
                     <td>{[r.DepartmentName, r.DesignationName].filter(Boolean).join(' / ') || '-'}</td>
                     <td>{!r.IsAvailable ? 'Unavailable (inactive / resigned)' : r.IsEnabled ? 'Enabled' : 'Disabled'}</td>
                     <td>{r.UpdatedByName || '-'}</td>
-                    <td><button className="erp-btn erp-btn-sm" disabled={loading || busy || (!r.IsEnabled && !r.IsAvailable)}
+                    <td><button className="erp-btn erp-btn-sm" disabled={!salesAccess.allows('edit') || loading || busy || (!r.IsEnabled && !r.IsAvailable)}
                         onClick={() => save(r.EmployeeID, !r.IsEnabled)}>{r.IsEnabled ? 'Disable' : 'Enable'}</button></td>
                 </tr>)}</tbody>
             </table>

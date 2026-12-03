@@ -1,5 +1,6 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 /**
- * Sales — Incentive disbursement screen + per-employee balance view.
+ * Sales â€” Incentive disbursement screen + per-employee balance view.
  *
  * Decision #8: accrual at booking save, disbursement at admin discretion.
  * FIFO distribution across outstanding accruals.
@@ -17,8 +18,9 @@ const API = '/api';
 const fmtN = (n) => Number(n || 0).toLocaleString('en-PK');
 
 export default function IncentiveDisbursement() {
+    const salesAccess=useSalesAccess('incentive_disbursement');
     const { hasModule } = useAuth();
-    const canDisburse = hasModule('sales_admin_settings');
+    const canDisburse = salesAccess.allows('insert', hasModule('sales_admin_settings')) && (hasModule('sales_admin_settings'));
 
     const [balances, setBalances] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -36,7 +38,7 @@ export default function IncentiveDisbursement() {
         } catch (e) { flash('err', e.response?.data?.error || e.message); }
         setLoading(false);
     }, []);
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const timer=setTimeout(load,0); return()=>clearTimeout(timer); }, [load]);
 
     const totalOutstanding = balances.reduce((s, b) => s + Number(b.Outstanding || 0), 0);
     const totalAccrued     = balances.reduce((s, b) => s + Number(b.TotalAccrued || 0), 0);
@@ -45,7 +47,7 @@ export default function IncentiveDisbursement() {
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <ErpControlPanel
-                title="Sales Incentive — Disbursement"
+                title="Sales Incentive â€” Disbursement"
                 subtitle="Per-employee outstanding incentive accruals. Payouts distribute FIFO across the oldest accruals."
                 actions={
                     <button type="button" className="erp-btn erp-btn-sm" onClick={load} disabled={loading}>
@@ -68,7 +70,7 @@ export default function IncentiveDisbursement() {
                 {balances.length === 0 ? (
                     <div style={{ padding: 32, textAlign: 'center', color: '#64748b' }}>
                         <UsersIcon size={32} style={{ opacity: 0.4 }} />
-                        <div style={{ marginTop: 8 }}>{loading ? 'Loading…' : 'No accruals yet. Bookings auto-accrue once an employee is assigned to an active policy.'}</div>
+                        <div style={{ marginTop: 8 }}>{loading ? 'Loadingâ€¦' : 'No accruals yet. Bookings auto-accrue once an employee is assigned to an active policy.'}</div>
                     </div>
                 ) : (
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
@@ -186,7 +188,7 @@ function AccrualsModal({ employee, onClose }) {
     }, [employee.EarnerEmployeeID]);
 
     return (
-        <Shell title={`Accruals — ${(employee.EmployeeName || '').trim() || 'Emp #' + employee.EarnerEmployeeID}`} onClose={onClose} width={720}>
+        <Shell title={`Accruals â€” ${(employee.EmployeeName || '').trim() || 'Emp #' + employee.EarnerEmployeeID}`} onClose={onClose} width={720}>
             {loading ? <Loader2 className="animate-spin" /> : (
                 <table style={{ width: '100%', fontSize: '0.82rem' }}>
                     <thead><tr style={{ borderBottom: '1px solid #e2e8f0' }}>
@@ -196,7 +198,7 @@ function AccrualsModal({ employee, onClose }) {
                         {rows.map(a => (
                             <tr key={a.AccrualID} style={{ borderBottom: '1px solid #f1f5f9' }}>
                                 <Td mono color="#1e40af">{a.BookingNo}</Td>
-                                <Td style={{ fontSize: '0.78rem' }}>{a.PolicyName || '—'}</Td>
+                                <Td style={{ fontSize: '0.78rem' }}>{a.PolicyName || 'â€”'}</Td>
                                 <Td align="right">{fmtN(a.AmountAccrued)}</Td>
                                 <Td align="right" style={{ color: '#15803d' }}>{fmtN(a.DisbursedAmount)}</Td>
                                 <Td align="right" style={{ color: a.Outstanding > 0 ? '#b45309' : '#94a3b8', fontWeight: 600 }}>{fmtN(a.Outstanding)}</Td>

@@ -59,6 +59,7 @@ const SALES_READERS = ['sales_executive', 'sales_agm', 'sales_gm', 'sales_admin_
 router.get('/booking-month-locks', requireMonthLockAdmin, monthLocks.list);
 router.put('/booking-month-locks/:month', requireMonthLockAdmin, monthLocks.update);
 
+router.get('/staff-options', requireAnyAccess(...SALES_READERS), executives.staffOptions);
 router.get('/executives', requireAnyAccess(...SALES_READERS), executives.options);
 router.get('/executives/setup', requireExecutiveManager, executives.setup);
 router.put('/executives/:id', requireExecutiveManager, executives.save);
@@ -271,4 +272,5 @@ router.get(   '/coa/vehicle-party-leaves',       requireAny(...SALES_READERS, 'c
 router.post(  '/parties/:id/link-coa',           requireAny('sales_admin_settings', 'finance_coa', 'crm_parties'), coa.linkCoa);
 router.post(  '/parties/:id/create-coa-leaf',    requireAny('sales_admin_settings', 'finance_coa'), coa.createCoaLeaf);
 
+require('../services/salesPagePermissions').installSalesPermissions(router,false);
 module.exports = router;

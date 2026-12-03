@@ -1,3 +1,4 @@
+import {useSalesAccess} from '../../context/useSalesAccess';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
@@ -54,6 +55,7 @@ function Controls({ params, updateParam }) {
   );
 }
 export default function VehicleSwapReport() {
+    const salesAccess=useSalesAccess('inventory');
   const today = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Karachi',
     year: 'numeric',
@@ -63,7 +65,7 @@ export default function VehicleSwapReport() {
   const [error, setError] = useState('');
   const [restoring, setRestoring] = useState(null);
   const { hasModule } = useAuth();
-  const canRestore = hasModule('sales_admin_settings') || hasModule('sales_master_settlement');
+  const canRestore = salesAccess.allows('edit',hasModule('sales_admin_settings') || hasModule('sales_master_settlement'));
   async function download(row, doc) {
     try {
       setError('');
