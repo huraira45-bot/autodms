@@ -53,6 +53,7 @@ const EMPTY_FORM = {
     ValidTo: new Date(Date.now() + 90 * 86400000).toISOString().slice(0,10),
     PolicyDocPath: '', Remarks: '',
     EligibleItemIds: [], EligibleJobInfoIds: [],
+    RestrictChassis: false, EligibleChassis: '',
 };
 
 function Pill({ palette, value, label }) {
@@ -95,7 +96,10 @@ export default function ServiceCampaignsAdmin() {
         setLoading(false);
     }, []);
 
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => {
+        const timer = setTimeout(load, 0);
+        return () => clearTimeout(timer);
+    }, [load]);
 
     const flash = (kind, text) => { setMsg({ kind, text }); setTimeout(() => setMsg(null), 5000); };
     const update = (k, v) => setForm(f => ({ ...f, [k]: v }));
@@ -124,6 +128,8 @@ export default function ServiceCampaignsAdmin() {
                 ValidTo: d.ValidTo?.slice(0,10) || '',
                 PolicyDocPath: d.PolicyDocPath || '',
                 Remarks: d.Remarks || '',
+                RestrictChassis: !!d.RestrictChassis,
+                EligibleChassis: (d.EligibleChassis || []).join('\n'),
                 EligibleItemIds: (d.EligibleItems || []).map(x => x.ItemId),
                 EligibleJobInfoIds: (d.EligibleJobs || []).map(x => x.JobInfoId),
             });
@@ -237,6 +243,7 @@ export default function ServiceCampaignsAdmin() {
                                     <div style={{ fontSize: '0.78rem' }}>
                                         {c.ItemCount} item{c.ItemCount === 1 ? '' : 's'},{' '}
                                         {c.JobCount} job{c.JobCount === 1 ? '' : 's'}
+                                        {c.RestrictChassis && <div>{c.ChassisCount} eligible chassis only</div>}
                                     </div>
                                 </td>
                                 <td style={{ ...td, textAlign: 'right' }}>{c.UsedCount}</td>
@@ -424,6 +431,20 @@ function CampaignForm({ form, update, jobTypes, jobInfo, items, expenseAccounts,
                             onChange={ids => update('EligibleJobInfoIds', ids)} />
                     </div>
                     <div style={hint}>Leave both lists empty to apply campaign to any item / job.</div>
+                </Section>
+
+                <Section title="Vehicle eligibility">
+                    <label style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                        <input type="checkbox" checked={form.RestrictChassis}
+                            onChange={e => update('RestrictChassis', e.target.checked)} />
+                        Only the listed chassis qualify
+                    </label>
+                    {form.RestrictChassis && <Field label="Eligible chassis (one per line) *">
+                        <textarea rows={7} value={form.EligibleChassis}
+                            onChange={e => update('EligibleChassis', e.target.value)}
+                            style={{ ...inputStyle, fontFamily: 'monospace' }} />
+                        <div style={hint}>The job card chassis must match this list. Registration or model alone does not qualify.</div>
+                    </Field>}
                 </Section>
 
                 <Section title="Validity">

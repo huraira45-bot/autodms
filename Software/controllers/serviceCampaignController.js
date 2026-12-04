@@ -18,6 +18,7 @@
  *   creation + GL posting) is a separate next-phase concern.
  */
 const { sql, getPool } = require('../config/db');
+const { saveChassisEligibility, chassisEligible } = require('../services/campaignChassisEligibilityService');
 
 const MCML_PARENT_CODE = '102006';                       // Master Changan Motors (Current A/c)
 const MCML_PARENT_LEVEL = 3;
@@ -92,6 +93,7 @@ exports.list = async (req, res) => {
             SELECT c.*,
                    gl.GLCode AS GLCode, gl.GLTitle AS GLTitle,
                    (SELECT COUNT(*) FROM dms_ServiceCampaignEligibleItems e WHERE e.CampaignID = c.CampaignID) AS ItemCount,
+                   (SELECT COUNT(*) FROM dms_ServiceCampaignEligibleChassis e WHERE e.CampaignID=c.CampaignID) AS ChassisCount,
                    (SELECT COUNT(*) FROM dms_ServiceCampaignEligibleJobs  j WHERE j.CampaignID = c.CampaignID) AS JobCount,
                    (SELECT COUNT(*) FROM dms_ServiceCampaignApplications a WHERE a.CampaignID = c.CampaignID AND a.Status='Active') AS UsedCount,
                    (SELECT ISNULL(SUM(a.BenefitAmount),0) FROM dms_ServiceCampaignApplications a WHERE a.CampaignID = c.CampaignID AND a.Status='Active') AS TotalGiven
@@ -108,7 +110,7 @@ exports.getOne = async (req, res) => {
     try {
         const pool = await getPool();
         const id = parseInt(req.params.id);
-        const [c, items, jobs] = await Promise.all([
+        const [c, items, jobs, chassis] = await Promise.all([
             pool.request().input('id', sql.Int, id).query(`
                 SELECT c.*, gl.GLCode, gl.GLTitle AS GLAccountTitle
                 FROM dms_ServiceCampaigns c
@@ -130,9 +132,10 @@ exports.getOne = async (req, res) => {
                 JOIN InventItems i ON e.JobInfoId = i.ItemId
                 WHERE e.CampaignID = @id
                 ORDER BY i.ItenName`),
+            pool.request().input('id', sql.Int, id).query('SELECT ChassisNo FROM dms_ServiceCampaignEligibleChassis WHERE CampaignID=@id ORDER BY ChassisNo'),
         ]);
         if (!c.recordset.length) return res.status(404).json({ error: 'Campaign not found.' });
-        res.json({ ...c.recordset[0], EligibleItems: items.recordset, EligibleJobs: jobs.recordset });
+        res.json({ ...c.recordset[0], EligibleItems: items.recordset, EligibleJobs: jobs.recordset, EligibleChassis: chassis.recordset.map(r => r.ChassisNo) });
     } catch (err) { res.status(500).json({ error: err.message }); }
 };
 
@@ -259,6 +262,7 @@ exports.create = async (req, res) => {
                 .query(`INSERT INTO dms_ServiceCampaignEligibleJobs (CampaignID, JobInfoId) VALUES (@c, @j)`);
         }
 
+        await saveChassisEligibility(tx, campaignId, b, { creating: true });
         await tx.commit();
         res.status(201).json({
             CampaignID: campaignId,
@@ -350,6 +354,7 @@ exports.update = async (req, res) => {
                 .query(`INSERT INTO dms_ServiceCampaignEligibleJobs (CampaignID, JobInfoId) VALUES (@c, @j)`);
         }
 
+        await saveChassisEligibility(tx, id, b);
         await tx.commit();
         res.json({ message: 'Campaign updated.' });
     } catch (err) {
@@ -438,12 +443,13 @@ exports.listApplicable = async (req, res) => {
 
         // Load this JC's / sale's per-line totals so we can compute
         // eligible-only gross per campaign.
-        let labourLines = [], partsLines = [], jobCardTypeId = null;
+        let labourLines = [], partsLines = [], jobCardTypeId = null, chassisNo = null;
         if (jobCardId) {
             const head = await pool.request().input('id', sql.Int, jobCardId)
-                .query(`SELECT JobTypeId FROM Addata_JobCardInfo WHERE JobCardId = @id`);
+                .query(`SELECT JobTypeId, ChasisNo FROM Addata_JobCardInfo WHERE JobCardId = @id`);
             if (!head.recordset.length) return res.status(404).json({ error: 'Job Card not found.' });
             jobCardTypeId = head.recordset[0].JobTypeId;
+            chassisNo = head.recordset[0].ChasisNo;
             // Labour lines with their gross (after line discount)
             const jobs = await pool.request().input('id', sql.Int, jobCardId)
                 .query(`SELECT JobInfoId,
@@ -482,6 +488,9 @@ exports.listApplicable = async (req, res) => {
             `SELECT CampaignID, ItemId FROM dms_ServiceCampaignEligibleItems WHERE CampaignID IN (${idsCsv})`);
         const eligJobs = await pool.request().query(
             `SELECT CampaignID, JobInfoId FROM dms_ServiceCampaignEligibleJobs WHERE CampaignID IN (${idsCsv})`);
+        const eligChassis = await pool.request().query(`SELECT CampaignID,ChassisNo FROM dms_ServiceCampaignEligibleChassis WHERE CampaignID IN (${idsCsv})`);
+        const chassisByCamp = {};
+        for (const r of eligChassis.recordset) (chassisByCamp[r.CampaignID] ||= new Set()).add(r.ChassisNo);
         const itemsByCamp = {};
         const jobsByCamp  = {};
         for (const r of eligItems.recordset) (itemsByCamp[r.CampaignID] = itemsByCamp[r.CampaignID] || new Set()).add(r.ItemId);
@@ -492,6 +501,7 @@ exports.listApplicable = async (req, res) => {
 
         const applicable = [];
         for (const c of camps.recordset) {
+            if (!chassisEligible(c, chassisNo, chassisByCamp[c.CampaignID])) continue;
             // Skip cross-domain mismatches: a JC needs CampaignType in [Service, Both]; a sale needs [Parts, Both]
             if (jobCardId && c.CampaignType === 'Parts') continue;
             if (saleId    && c.CampaignType === 'Service') continue;
@@ -530,6 +540,7 @@ exports.listApplicable = async (req, res) => {
             const eligiblePartsGross  = sumLines(partsLines,  'ItemId',    itSet);
 
             applicable.push({
+                RestrictChassis:     !!c.RestrictChassis,
                 CampaignID:         c.CampaignID,
                 CampaignCode:       c.CampaignCode,
                 CampaignName:       c.CampaignName,
@@ -622,12 +633,12 @@ exports.applyCampaign = async (req, res) => {
     try {
         const campaignId = parseInt(req.params.id);
         const { JobCardId, SaleID, BenefitAmount, AppliedLines, Remarks } = req.body;
-        if (!JobCardId && !SaleID) { await tx.rollback(); return res.status(400).json({ error: 'JobCardId or SaleID required.' }); }
+        if (!!JobCardId === !!SaleID) { await tx.rollback(); return res.status(400).json({ error: 'Provide exactly one JobCardId or SaleID.' }); }
         if (!(BenefitAmount > 0))  { await tx.rollback(); return res.status(400).json({ error: 'BenefitAmount must be > 0.' }); }
 
         // Campaign sanity
         const c = await new sql.Request(tx).input('id', sql.Int, campaignId).query(`
-            SELECT Status, ValidFrom, ValidTo, CampaignType,
+            SELECT Status, ValidFrom, ValidTo, CampaignType, RestrictChassis,
                    LabourBenefitType, LabourBenefitPercent, LabourBenefitAmount,
                    PartsBenefitType,  PartsBenefitPercent,  PartsBenefitAmount, IncludesTax
             FROM dms_ServiceCampaigns WHERE CampaignID = @id`);
@@ -645,11 +656,16 @@ exports.applyCampaign = async (req, res) => {
             return res.status(409).json({ error: `Campaign is outside its validity window (${fromISO} → ${toISO}; today is ${todayISO}).` });
         }
 
+        if ((JobCardId && camp.CampaignType === 'Parts') || (SaleID && camp.CampaignType === 'Service')) {
+            await tx.rollback(); return res.status(400).json({ error: 'Campaign does not apply to this document type.' });
+        }
+        let chassisNo = null;
         // JC finalized check
         if (JobCardId) {
             const jc = await new sql.Request(tx).input('id', sql.Int, JobCardId)
-                .query(`SELECT IsFinalized FROM Addata_JobCardInfo WHERE JobCardId = @id`);
+                .query(`SELECT IsFinalized, ChasisNo FROM Addata_JobCardInfo WITH(UPDLOCK,HOLDLOCK) WHERE JobCardId = @id`);
             if (!jc.recordset.length) { await tx.rollback(); return res.status(404).json({ error: 'Job Card not found.' }); }
+            chassisNo = jc.recordset[0].ChasisNo;
             if (jc.recordset[0].IsFinalized) { await tx.rollback(); return res.status(423).json({ error: 'Job Card is finalized.' }); }
         }
         if (SaleID) {
@@ -657,6 +673,14 @@ exports.applyCampaign = async (req, res) => {
                 .query(`SELECT IsFinalized FROM data_StoreSaleInfo WHERE SaleID = @id`);
             if (!s.recordset.length) { await tx.rollback(); return res.status(404).json({ error: 'Sale not found.' }); }
             if (s.recordset[0].IsFinalized) { await tx.rollback(); return res.status(423).json({ error: 'Sale is finalized.' }); }
+        }
+
+        if (camp.RestrictChassis) {
+            const allowed = await new sql.Request(tx).input('id', sql.Int, campaignId)
+                .query('SELECT ChassisNo FROM dms_ServiceCampaignEligibleChassis WITH(HOLDLOCK) WHERE CampaignID=@id');
+            if (!chassisEligible(camp, chassisNo, new Set(allowed.recordset.map(r => r.ChassisNo)))) {
+                await tx.rollback(); return res.status(409).json({ error: 'This vehicle chassis is not eligible for this campaign.' });
+            }
         }
 
         // Recompute the benefit server-side from the campaign's own rate and
@@ -705,6 +729,9 @@ exports.applyCampaign = async (req, res) => {
         }
         const baseBenefit = sideBenefit(camp.LabourBenefitType, camp.LabourBenefitPercent, camp.LabourBenefitAmount, eligLabourGross)
                            + sideBenefit(camp.PartsBenefitType,  camp.PartsBenefitPercent,  camp.PartsBenefitAmount,  eligPartsGross);
+        if (!(baseBenefit > 0)) {
+            await tx.rollback(); return res.status(400).json({ error: 'No eligible service or parts amount is saved on this document.' });
+        }
         // Generous ceiling: base benefit + 50% headroom (covers tax pro-ration
         // when IncludesTax is set) + a small flat buffer for rounding.
         const ceiling = baseBenefit * 1.5 + 50;
@@ -736,11 +763,11 @@ exports.applyCampaign = async (req, res) => {
             .input('rem',   sql.NVarChar(sql.MAX), Remarks || null)
             .input('uid',   sql.Int,           req.user?.employeeId || null)
             .input('uname', sql.NVarChar(100), req.user?.userName || null)
-            .query(`INSERT INTO dms_ServiceCampaignApplications
+            .query(`DECLARE @created TABLE(ApplicationID int); INSERT INTO dms_ServiceCampaignApplications
                         (CampaignID, JobCardId, SaleID, BenefitAmount, AppliedLines, Remarks,
                          AppliedByEmployeeID, AppliedByName)
-                    OUTPUT INSERTED.ApplicationID
-                    VALUES (@cid, @jc, @sale, @amt, @lines, @rem, @uid, @uname)`);
+                    OUTPUT INSERTED.ApplicationID INTO @created
+                    VALUES (@cid, @jc, @sale, @amt, @lines, @rem, @uid, @uname); SELECT ApplicationID FROM @created;`);
 
         await tx.commit();
         res.status(201).json({
