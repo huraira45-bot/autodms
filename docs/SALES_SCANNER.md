@@ -69,3 +69,24 @@ In **Record Master Invoice**, the same scan button returns the feeder batch as *
 The session-recovery update changes the browser and server: run the full **Server update** command above, including the frontend build, then refresh with Ctrl+F5. It does not change the local helper. If Windows blocks the downloaded installer, launch it with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Users\DELL\Downloads\Install-AutoDMSScanner (2).ps1"` using the actual downloaded filename. This sets policy only for that process.
 
 On Windows, `node scripts/verify-scanner-helper.js` runs the real PowerShell worker and HTTP routes against a synthetic scanner executable with an isolated test mutex. It checks JPEG/PDF and saved-profile paths, downloads, error recovery and cleanup. Concurrency checks prove that stalled page uploads and error reporting release the scanner, while an active feeder retains its lock even if the browser cancels its draft; later scans recover. It also checks abandoned-mutex recovery and executes the downloaded installer with an isolated user folder/intercepted registry commands to verify settings survive updates and explicit overrides work. It does not register protocols, install programs, use SQL Server or touch a physical scanner. The Canon hardware and the actual Sales browser still require an on-site check.
+
+
+## Scanner access across Sales document forms
+
+The same **Scan Documents**, **Both sides**, **Scanner setup** and **Manage scans**
+controls are available in booking attachments, Upload Booking Document, payment proof,
+Master invoices, vehicle freight slips and vehicle-swap supporting documents. The existing
+Windows scanner helper/profile is reused; this extension needs no helper reinstall.
+
+Single-document forms combine the scanned batch into one PDF. Select the document type
+and description where required, then use the existing Upload/Record/Save action. Freight
+slips upload automatically when scanning finishes; an unsuccessful upload retains the
+scanned PDF for **Retry upload**. Swap scans append to the selected documents and can be
+removed before saving. Existing file pickers and all upload limits/validation remain.
+Saving is disabled while a scan is in progress; the vehicle editor also waits for the
+freight-slip upload to finish. Scanning never changes stock or posts a payment by itself.
+
+Roles using individual Sales permissions need Booking Insert/Edit, Historical Booking
+Insert (for staging documents), or Vehicle Inventory Edit to use the scanner. View-only,
+report-only, and unrelated rights do not grant scanning. Final document uploads still
+require the destination form's existing permission and validation.

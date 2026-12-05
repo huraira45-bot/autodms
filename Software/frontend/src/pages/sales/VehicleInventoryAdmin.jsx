@@ -196,6 +196,7 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
     const [allocType, setAllocType] = useState(item?.AllocationType || 'Booked');
     const [status, setStatus] = useState(item?.Status || 'InTransit');
     const [freightSlipId,setFreightSlipId]=useState(null);
+    const [freightBusy,setFreightBusy]=useState(false);
     const [location, setLocation] = useState(item?.Location || '');
     const [actualMovementAt, setActualMovementAt] = useState('');
     const [bookingSearch, setBookingSearch] = useState('');
@@ -212,6 +213,7 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
     const [err, setErr] = useState(null);
 
     const save = async () => {
+        if (freightBusy || busy) return;
         setBusy(true); setErr(null);
         try {
             if (isNew) {
@@ -245,7 +247,7 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
         setSearchingBookings(false);
     };
 
-    const ready = variantId && chasis && engine && (!isNew || (actualMovementAt && (allocType === 'OpenAllocation' || bookingId))) && (!movement || (actualMovementAt && (!needsEarlierTransit || earlierTransitAt) && !needsBooking && (status!=='AtDealer'||freightSlipId)));
+    const ready = !freightBusy && variantId && chasis && engine && (!isNew || (actualMovementAt && (allocType === 'OpenAllocation' || bookingId))) && (!movement || (actualMovementAt && (!needsEarlierTransit || earlierTransitAt) && !needsBooking && (status!=='AtDealer'||freightSlipId)));
 
     return (
         <Shell title={isNew ? 'Receive Chassis' : `Edit Vehicle #${item.VehicleID}`} onClose={onClose} width={560}>
@@ -307,7 +309,7 @@ function VehicleEditor({ item, variants, onClose, onSaved }) {
                 <input type="datetime-local" required value={earlierTransitAt} onChange={e => setEarlierTransitAt(e.target.value)} style={inputStyle} />
                 <small>This existing transit record has no saved dispatch date. Enter the actual earlier date.</small>
             </Field>}
-            {!isNew&&<VehicleFreightSlips vehicleId={item.VehicleID} onSelect={setFreightSlipId} required={movement&&status==='AtDealer'}/>}
+            {!isNew&&<VehicleFreightSlips vehicleId={item.VehicleID} onSelect={setFreightSlipId} onBusyChange={setFreightBusy} disabled={busy} required={movement&&status==='AtDealer'}/>}
             <Field label="Location"><input value={location} onChange={e => setLocation(e.target.value)} placeholder="Showroom, yard, etc." style={inputStyle} /></Field>
             <Actions onCancel={onClose} onConfirm={save} confirmLabel={isNew ? 'Receive' : 'Save'} busy={busy} disabled={!ready} />
         </Shell>

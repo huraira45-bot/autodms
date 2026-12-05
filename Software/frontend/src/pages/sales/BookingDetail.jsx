@@ -29,13 +29,14 @@ import { HistoricalMasterApprovalModal } from './HistoricalMasterApproval';
 import BookingDiscountModal from './BookingDiscountModal';
 import MasterAgreedAmountModal from './MasterAgreedAmountModal';
 import MasterInvoiceUploadModal from './MasterInvoiceUploadModal';
+import ScanDocumentsButton from './ScanDocumentsButton';
 import BookingDeliveryMonthModal from './BookingDeliveryMonthModal';
 import BookingDateModal from './BookingDateModal';
 import EditSalesCustomerModal from './EditSalesCustomerModal';
 import { CustomerIdentityWarningList } from './CustomerIdentityWarnings';
 import { formatDeliveryMonth } from '../../utils/deliveryMonth';
 import { masterAmountDue } from '../../utils/salesMasterAmount';
-import { ErpControlPanel, ErpStatusPill } from '../../components/erp';
+import { ErpControlPanel } from '../../components/erp';
 
 const API = '/api';
 const fmtN = (n) => Number(n || 0).toLocaleString('en-PK');
@@ -180,7 +181,6 @@ export default function BookingDetail() {
     // PremiumAmount   = dealer's additive markup (kept).
     // Customer total  = NegotiatedPrice + PremiumAmount.
     const vehicleRemaining = (data.NegotiatedPrice || 0) - (data.AmountPaidToDate || 0);
-    const remaining = vehicleRemaining;
     const paidPct = data.NegotiatedPrice > 0 ? (data.AmountPaidToDate / data.NegotiatedPrice * 100) : 0;
 
     // The booking's paid total is a running figure kept on the booking, not
@@ -989,6 +989,7 @@ function UploadDocModal({ bookingId, onClose, onSaved }) {
     const [description, setDescription] = useState('');
     const [file, setFile] = useState(null);
     const [busy, setBusy] = useState(false);
+    const [scanBusy, setScanBusy] = useState(false);
     const [err, setErr] = useState(null);
 
     const DOC_TYPES = [
@@ -1000,6 +1001,7 @@ function UploadDocModal({ bookingId, onClose, onSaved }) {
         { value: 'Other', label: 'Other', hint: 'Any other supporting document' },
     ];
     const save = async () => {
+        if (scanBusy || busy) return;
         if (!file) { setErr('File is required.'); return; }
         if (description.trim().length < 5) { setErr('Description is required (min 5 chars).'); return; }
         setBusy(true); setErr(null);
@@ -1035,13 +1037,14 @@ function UploadDocModal({ bookingId, onClose, onSaved }) {
                     placeholder={docType === 'PBO' ? 'e.g. Signed PBO dated 16-May-2026' : docType === 'CNIC' ? 'e.g. CNIC front & back — 35202-XXXXXXX-X' : 'Briefly describe this document'}
                     style={inputStyle} />
             </Field>
+            <ScanDocumentsButton disabled={busy} format="pdf" onScanned={files => setFile(files[0] || null)} onBusyChange={setScanBusy} />
             <Field label="File (JPG / PNG / WEBP / PDF, max 10 MB) *">
-                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
+                <input type="file" disabled={busy || scanBusy} accept="image/jpeg,image/png,image/webp,application/pdf"
                     onChange={e => setFile(e.target.files?.[0] || null)} style={inputStyle} />
                 {file && <div style={{ fontSize: '0.78rem', color: '#15803d', marginTop: 4 }}>✓ {file.name} ({Math.round(file.size / 1024)} KB)</div>}
             </Field>
             <Actions onCancel={onClose} onConfirm={save} confirmLabel="Upload" busy={busy}
-                disabled={!file || description.trim().length < 5} />
+                disabled={scanBusy || !file || description.trim().length < 5} />
         </Shell>
     );
 }
@@ -1370,6 +1373,7 @@ function PaymentModal({ booking, onClose, onSaved }) {
     const [proofFile, setProofFile] = useState(null);
     const [proofDescription, setProofDescription] = useState('');
     const [busy, setBusy] = useState(false);
+    const [scanBusy, setScanBusy] = useState(false);
     const [err, setErr] = useState(null);
 
     const remaining = (booking.NegotiatedPrice || 0) - (booking.AmountPaidToDate || 0);
@@ -1412,6 +1416,7 @@ function PaymentModal({ booking, onClose, onSaved }) {
     useEffect(() => { const timer=setTimeout(()=>{if (!needsBank) setBankAccountId('');},0); return()=>clearTimeout(timer); }, [needsBank]);
 
     const save = async () => {
+        if (scanBusy || busy) return;
         setBusy(true); setErr(null);
         try {
             const fd = new FormData();
@@ -1436,7 +1441,7 @@ function PaymentModal({ booking, onClose, onSaved }) {
         setBusy(false);
     };
 
-    const ready = Number(amount) > 0 && proofFile && (!needsBank || bankAccountId)
+    const ready = !scanBusy && Number(amount) > 0 && proofFile && (!needsBank || bankAccountId)
         && (mode !== 'Cheque' || (refField && chequeDate));
     const overage = Number(amount) + Number(premium) > remaining;
 
@@ -1515,9 +1520,10 @@ function PaymentModal({ booking, onClose, onSaved }) {
                 </Field>
             )}
 
+            <ScanDocumentsButton disabled={busy} format="pdf" onScanned={files => setProofFile(files[0] || null)} onBusyChange={setScanBusy} />
             {/* MANDATORY proof-of-payment upload */}
             <Field label="Proof of payment (JPG / PNG / PDF) *">
-                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
+                <input type="file" disabled={busy || scanBusy} accept="image/jpeg,image/png,image/webp,application/pdf"
                     onChange={e => setProofFile(e.target.files?.[0] || null)} style={inputStyle} />
                 {proofFile && <div style={{ fontSize: '0.78rem', color: '#15803d', marginTop: 4 }}>✓ {proofFile.name} ({Math.round(proofFile.size / 1024)} KB)</div>}
             </Field>

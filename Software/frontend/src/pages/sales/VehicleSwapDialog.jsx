@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import axios from 'axios';
+import ScanDocumentsButton from './ScanDocumentsButton';
 import { Shell, Field, Err, Actions, inputStyle } from './VehicleModelsAdmin';
 export default function VehicleSwapDialog({ item, onClose, onSaved }) {
   const [at, setAt] = useState(''),
     [remarks, setRemarks] = useState(''),
     [files, setFiles] = useState([]),
     [busy, setBusy] = useState(false),
+    [scanning, setScanning] = useState(false),
     [error, setError] = useState('');
   async function save() {
+    if (scanning || busy) return;
     setBusy(true);
     setError('');
     try {
@@ -40,19 +43,39 @@ export default function VehicleSwapDialog({ item, onClose, onSaved }) {
           disabled={busy}
         />
       </Field>
+      <ScanDocumentsButton
+        disabled={busy}
+        format="pdf"
+        onScanned={(scans) => setFiles((current) => [...current, ...scans])}
+        onBusyChange={setScanning}
+      />
       <Field label="Supporting documents *">
         <input
           aria-label="Swap supporting documents"
           type="file"
           multiple
           accept="application/pdf,image/jpeg,image/png,image/webp,image/gif"
-          disabled={busy}
-          onChange={(e) => setFiles(Array.from(e.target.files))}
+          disabled={busy || scanning}
+          onChange={(e) => {
+            const selected = Array.from(e.target.files || []);
+            setFiles((current) => [...current, ...selected]);
+            e.target.value = '';
+          }}
         />
-        <small>Upload 1?10 PDFs or images, up to 10 MB each.</small>
+        <small>Upload 1 to 10 PDFs or images, up to 10 MB each. A scanned batch is one PDF.</small>
       </Field>
       {files.map((file, i) => (
-        <div key={i}>{file.name}</div>
+        <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {file.name}
+          <button
+            type="button"
+            className="btn-sm"
+            disabled={busy || scanning}
+            onClick={() => setFiles((current) => current.filter((_, index) => index !== i))}
+          >
+            Remove
+          </button>
+        </div>
       ))}
       <Field label="Remarks">
         <textarea
@@ -69,6 +92,7 @@ export default function VehicleSwapDialog({ item, onClose, onSaved }) {
         confirmLabel="Mark Swapped"
         busy={busy}
         disabled={
+          scanning ||
           !at ||
           !files.length ||
           files.length > 10 ||

@@ -195,3 +195,16 @@ test('main Admin is allowed and report-only users are denied', () => {
     const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
     permitted({ user: { modules: ['sales_reports'] } }, res, jest.fn()); expect(res.status).toHaveBeenCalledWith(403);
 });
+
+
+test.each(['sales_form_bookings:insert', 'sales_form_bookings:edit', 'sales_form_historical:insert', 'sales_form_inventory:edit'])('%s grants scanning with individual Sales permissions', key => {
+    const next = jest.fn();
+    permitted({ user: { groupId: 2, permissions: ['sales_individual_access', key], modules: [] } }, {}, next);
+    expect(next).toHaveBeenCalledTimes(1);
+});
+test.each(['sales_form_bookings:view', 'sales_form_inventory:view', 'sales_form_inventory:insert', 'sales_form_inventory:delete', 'report:vehicle_inventory'])('%s alone cannot scan, even with an old broad Sales module', key => {
+    const next = jest.fn(), res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+    permitted({ user: { groupId: 2, permissions: ['sales_individual_access', key], modules: ['sales_admin_settings'] } }, res, next);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(next).not.toHaveBeenCalled();
+});

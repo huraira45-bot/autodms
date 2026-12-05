@@ -1,9 +1,18 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
-export default function VehicleFreightSlips({ vehicleId, onSelect, required = false }) {
+import ScanDocumentsButton from './ScanDocumentsButton';
+export default function VehicleFreightSlips({
+  vehicleId,
+  onSelect,
+  onBusyChange,
+  disabled = false,
+  required = false,
+}) {
   const [rows, setRows] = useState([]),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
+    [scanning, setScanning] = useState(false),
+    [pendingScan, setPendingScan] = useState(null),
     [loading, setLoading] = useState(true);
   const load = useCallback(async () => {
     try {
@@ -21,8 +30,12 @@ export default function VehicleFreightSlips({ vehicleId, onSelect, required = fa
     const t = setTimeout(load, 0);
     return () => clearTimeout(t);
   }, [load]);
+  useEffect(() => {
+    onBusyChange?.(busy || scanning);
+    return () => onBusyChange?.(false);
+  }, [busy, scanning, onBusyChange]);
   async function upload(file) {
-    if (!file) return;
+    if (!file || busy || disabled) return;
     setBusy(true);
     setError('');
     try {
@@ -30,6 +43,7 @@ export default function VehicleFreightSlips({ vehicleId, onSelect, required = fa
       form.append('file', file);
       await axios.post(`/api/sales/vehicles/${vehicleId}/freight-slips`, form);
       await load();
+      setPendingScan(null);
     } catch (e) {
       setError(e.response?.data?.error || e.message);
     } finally {
@@ -61,16 +75,39 @@ export default function VehicleFreightSlips({ vehicleId, onSelect, required = fa
         Upload the freight slip for this chassis before saving its At Dealership arrival. PDF or
         image, up to 10 MB.
       </p>
+      <ScanDocumentsButton
+        disabled={disabled || busy || loading}
+        format="pdf"
+        onScanned={(files) => {
+          const file = files[0];
+          setPendingScan(file || null);
+          upload(file);
+        }}
+        onBusyChange={setScanning}
+      />
       <input
         aria-label="Upload freight slip"
         type="file"
         accept="application/pdf,image/jpeg,image/png,image/webp,image/gif"
-        disabled={busy || loading}
+        disabled={disabled || busy || loading || scanning}
         onChange={(e) => {
           upload(e.target.files[0]);
           e.target.value = '';
         }}
       />
+      {pendingScan && !busy && (
+        <div style={{ marginTop: 8 }}>
+          <span>Scanned file retained: {pendingScan.name}</span>{' '}
+          <button
+            type="button"
+            className="btn-sm"
+            disabled={disabled || scanning}
+            onClick={() => upload(pendingScan)}
+          >
+            Retry upload
+          </button>
+        </div>
+      )}
       {loading && <p>Loading freight slips...</p>}
       {busy && <p>Uploading...</p>}
       {error && (

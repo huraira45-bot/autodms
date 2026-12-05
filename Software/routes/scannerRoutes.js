@@ -4,12 +4,17 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { ScannerSessionStore, MAX_PAGE_BYTES, MAX_PAGES } = require('../services/scannerSessionService');
+const { strict, formKey } = require('../services/salesPagePermissions');
 const store = new ScannerSessionStore();
 const protectedRouter = express.Router(), ingestRouter = express.Router();
 const run = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(error =>
     res.status(error.status || 500).json({ error: error.status ? error.message : 'Scanner operation failed. Please try again.' }));
 const permitted = (req, res, next) => {
-    if (req.user?.groupId === 1 || req.user?.modules?.some(key => ['sales_executive', 'sales_agm', 'sales_gm', 'sales_master_settlement', 'sales_admin_settings'].includes(key))) return next();
+    if (req.user?.groupId === 1) return next();
+    const canUpload = strict(req.user)
+        ? [formKey('bookings', 'insert'), formKey('bookings', 'edit'), formKey('historical', 'insert'), formKey('inventory', 'edit')].some(key => req.user.permissions.includes(key))
+        : req.user?.modules?.some(key => ['sales_executive', 'sales_agm', 'sales_gm', 'sales_master_settlement', 'sales_admin_settings'].includes(key));
+    if (canUpload) return next();
     return res.status(403).json({ error: 'Sales document upload permission is required to scan.' });
 };
 protectedRouter.use(permitted);
