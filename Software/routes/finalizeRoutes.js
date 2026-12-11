@@ -1,10 +1,12 @@
 const router = require('express').Router();
 const auth = require('../middleware/auth');
 const c = require('../controllers/finalizeController');
+const colour = require('../controllers/jobCardColourController');
 const { requireAccess, requireAnyAccess } = require('../middleware/permissions');
 
 router.use(auth);
 
+router.patch('/JOBCARD/:id/colour', requireAccess('finalize'), colour.save);
 router.post('/:entity/:id',                          requireAccess('finalize'),         c.finalize);
 router.get( '/:entity/:id/downstream-refs',          requireAnyAccess('finalize','am_approve','admin_unfinalize'), c.checkDownstreamRefs);
 router.post('/:entity/:id/request-unfinalize',       requireAccess('finalize'),         c.requestUnfinalize);

@@ -130,7 +130,7 @@ exports.finalize = async (req, res) => {
                 .input('id', sql.Int, entityId)
                 .query(`
                     SELECT j.EndUserID,
-                           j.DMSJobCardNo,
+                           j.DMSJobCardNo, j.VehicleColor,
                            ci.CNIC,
                            ci.DOB,
                            ci.endUserName AS CustomerName
@@ -139,6 +139,9 @@ exports.finalize = async (req, res) => {
                     WHERE  j.JobCardId = @id
                 `);
             const c = cust.recordset[0] || {};
+            if (!String(c.VehicleColor || '').trim()) return res.status(422).json({
+                error: 'Add the vehicle colour before finalizing this job card.', code: 'vehicle_colour_required', missing: ['vehicle colour'],
+            });
             const dmsMissing  = !c.DMSJobCardNo || !String(c.DMSJobCardNo).trim();
             const cnicMissing = !c.CNIC         || !String(c.CNIC).trim();
             const dobMissing  = !c.DOB;
@@ -193,6 +196,15 @@ exports.finalize = async (req, res) => {
                 return res.json({ message: 'Voucher posted', voucherId: entityId });
             }
 
+            if (entityType === 'JOBCARD') {
+                const locked = await new sql.Request(transaction).input('id', sql.Int, entityId)
+                    .query('SELECT VehicleColor,IsFinalized FROM Addata_JobCardInfo WITH(UPDLOCK,HOLDLOCK) WHERE JobCardId=@id');
+                const current=locked.recordset[0];
+                if (!current) throw Object.assign(new Error('Job card not found.'),{statusCode:404});
+                if (current.IsFinalized) throw Object.assign(new Error('Already finalized.'),{statusCode:409});
+                if (!String(current.VehicleColor || '').trim()) throw Object.assign(new Error('Add the vehicle colour before finalizing this job card.'),{statusCode:422,code:'vehicle_colour_required'});
+            }
+
             await new sql.Request(transaction)
                 .input('id', sql.Int, entityId)
                 .input('by', sql.Int, req.user.userId)
@@ -220,7 +232,7 @@ exports.finalize = async (req, res) => {
         }
     } catch (err) {
         console.error('finalize error:', err);
-        res.status(err.statusCode || 500).json({ error: err.message });
+        res.status(err.statusCode || 500).json({ error: err.message, ...(err.code === 'vehicle_colour_required' ? {code:err.code,missing:['vehicle colour']} : {}) });
     }
 };
 

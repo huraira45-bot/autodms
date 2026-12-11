@@ -1,3 +1,4 @@
+import JobCardColourModal from '../../components/JobCardColourModal';
 import AppointmentBadge from '../../components/AppointmentBadge';
 /**
  * One job card opened on the tablet — service tablet app, Phase 4
@@ -43,6 +44,7 @@ export default function TabletJobCard() {
     const [jc, setJc] = useState(null);
     const [loadErr, setLoadErr] = useState('');
     const [busy, setBusy] = useState('');
+    const [colourModal,setColourModal]=useState(false);
 
     const load = useCallback(async () => {
         try {
@@ -88,7 +90,9 @@ export default function TabletJobCard() {
         }
     };
 
-    const finalize = async () => {
+    const finalize = async (savedColour = null) => {
+        const colour=typeof savedColour==='string'?savedColour:jc.VehicleColor;
+        if (!String(colour || '').trim()) {setColourModal(true);return;}
         const ok = await confirm({
             title: `Finalize ${jc.JobCardNo}?`,
             message: 'The job card is locked and posted to the accounts. Any change after this needs an unfinalize request.',
@@ -106,6 +110,7 @@ export default function TabletJobCard() {
                 return;
             } catch (err) {
                 setBusy('');
+                if (err.response?.data?.code === 'vehicle_colour_required') {setColourModal(true);return;}
                 if (err.response?.status === 428 && !skipDmsWarning) {
                     const again = await confirm({
                         title: 'DMS job card number is empty',
@@ -131,6 +136,7 @@ export default function TabletJobCard() {
 
     return (
         <div style={{ ...S.body, paddingBottom: 40 }}>
+            {colourModal && <JobCardColourModal jobCardId={id} initialColour={jc.VehicleColor} onClose={()=>setColourModal(false)} onSaved={colour=>{setJc(current=>({...current,VehicleColor:colour}));setColourModal(false);finalize(colour);}}/>}
             <AppointmentBadge appointment={jc.Appointment} />
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
                 <Link to="/tablet/job-cards" style={{ ...S.btnGhost, minHeight: 44, padding: '0 14px', textDecoration: 'none' }}>

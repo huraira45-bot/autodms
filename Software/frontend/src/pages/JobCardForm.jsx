@@ -1,3 +1,4 @@
+import JobCardColourModal from '../components/JobCardColourModal';
 import AppointmentPreview from '../components/AppointmentPreview';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
@@ -137,6 +138,7 @@ export default function JobCardForm() {
   const [finalizedByName, setFinalizedByName] = useState('');
   const [finalizedAt, setFinalizedAt] = useState(null);
   const [finalizing, setFinalizing] = useState(false);
+  const [colourModal,setColourModal]=useState(false);
   const [unfinalizeModal, setUnfinalizeModal] = useState(false);
   const [unfinalizeReason, setUnfinalizeReason] = useState('');
   const [unfinalizeBlockers, setUnfinalizeBlockers] = useState(null);
@@ -591,7 +593,7 @@ export default function JobCardForm() {
   const lastSavedSnapshotRef = useRef('');
 
   useEffect(() => {
-    if (loading || saving || disabled) return;                // no save while loading / finalized
+    if (loading || saving || disabled || colourModal || finalizing) return;                // no save while loading / finalized
     if (!form.EndUserID || !form.jobCode) return;             // need minimum fields
     if (!kycCleared) return;                                  // KYC must be acknowledged
 
@@ -626,7 +628,7 @@ export default function JobCardForm() {
     }, 2000);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, labourItems, accessories, damageMarks, vocChecks, careOff, isEdit, id, loading, saving, disabled, kycCleared]);
+  }, [form, labourItems, accessories, damageMarks, vocChecks, careOff, isEdit, id, loading, saving, disabled, kycCleared, colourModal, finalizing]);
 
   // Insurance tab — update a single row's % and recompute Dep Amount on the
   // GST-inclusive total (server does the same calc authoritatively on save).
@@ -669,7 +671,9 @@ export default function JobCardForm() {
     } finally { setInsSaving(false); }
   };
 
-  const handleFinalize = async () => {
+  const handleFinalize = async (savedColour = null) => {
+    const colour = typeof savedColour === 'string' ? savedColour : form.VehicleColor;
+    if (!String(colour || '').trim()) { setColourModal(true); return; }
     const ok = await confirm({
       title: 'Finalize this Job Card?',
       message: 'This will lock the job card for editing and post the related workshop accounting entries.',
@@ -684,7 +688,8 @@ export default function JobCardForm() {
     } catch (e) {
       // Soft warning from backend (428) — DMS Job Card No is empty.
       // Prompt once; on confirm, retry with skipDmsWarning=true.
-      if (e.response?.status === 428 && e.response?.data?.warning === 'dms_missing') {
+      if (e.response?.data?.code === 'vehicle_colour_required') { setColourModal(true); }
+      else if (e.response?.status === 428 && e.response?.data?.warning === 'dms_missing') {
         const confirmSkip = await confirm({
           title: 'DMS Job Card Number is empty',
           message: 'You have not entered a DMS Job Card Number. Finalize the job card anyway?',
@@ -695,6 +700,7 @@ export default function JobCardForm() {
         if (confirmSkip) {
           try { await postFinalize(true); }
           catch (e2) {
+            if (e2.response?.data?.code === 'vehicle_colour_required') { setColourModal(true); return; }
             const t2 = e2.response?.data?.error || 'Error';
             flash(t2, true);
             notify({ type: 'error', title: 'Finalize failed', message: t2 });
@@ -837,6 +843,7 @@ export default function JobCardForm() {
           <button style={{ ...S.toolBtn, background: '#fff' }} onClick={handleSubmit} disabled={saving}>Retry now</button>
         </div>
       )}
+      {colourModal && <JobCardColourModal jobCardId={id} initialColour={form.VehicleColor} onClose={()=>setColourModal(false)} onSaved={colour=>{setForm(current=>({...current,VehicleColor:colour}));setColourModal(false);handleFinalize(colour);}}/>}
       {/* Title bar */}
       <div style={S.titleBar}>
         🔧 Service → Repair Order Information

@@ -154,7 +154,7 @@ exports.getJobCard = async (req, res) => {
         const pool = await getPool();
         const head = (await pool.request().input('id', sql.Int, id).query(`
             SELECT j.JobCardId, j.JobCardNo, j.jobCode, j.DMSJobCardNo, j.EndUserID AS CustomerID,
-                   j.VehicleRegNo, j.ChasisNo, j.VersionCode AS VehicleModel,
+                   j.VehicleRegNo, j.ChasisNo, j.VehicleColor, j.VersionCode AS VehicleModel,
                    j.KiloMeter, ISNULL(j.WorkshopStatus, 'Waiting For Service') AS WorkshopStatus,
                    ISNULL(j.IsFinalized, 0) AS IsFinalized, j.FinalizedAt, j.FinalizedByName,
                    j.EntryUserDateTime AS OpenedAt, j.PromisedDate, j.ServiceAdvisor, j.CreatedByName, j.VOCRemarks,
