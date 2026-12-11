@@ -1,3 +1,4 @@
+const {fillOpenJobCardColours,customerVehicleMatchSql} = require('../services/customerVehicleColourService');
 const appointments = require('../services/croAppointmentService');
 const { sql, getPool } = require('../config/db');
 const { technicianNameSql } = require('../services/workshopPerformanceService');
@@ -210,29 +211,35 @@ exports.getCustomerVehicles = async (req, res) => {
 };
 
 exports.addCustomerVehicle = async (req, res) => {
+    let tx;
     try {
         const { RegistrationNo, ChasisNo, EngineNo, BrandName, VehicleModel, VehicleColor } = req.body;
         const pool = await getPool();
-        const result = await pool.request()
+        tx=new sql.Transaction(pool);await tx.begin();
+        const result = await new sql.Request(tx)
             .input('userId', sql.Int, req.params.id)
             .input('regNo', sql.NVarChar(150), RegistrationNo)
             .input('chassis', sql.NVarChar(150), ChasisNo)
             .input('engine', sql.NVarChar(150), EngineNo)
             .input('brand', sql.NVarChar(150), BrandName)
             .input('model', sql.NVarChar(150), VehicleModel)
-            .input('color', sql.NVarChar(100), VehicleColor || null)
-            .query(`INSERT INTO WorkshopVehicles (EndUserID, RegistrationNo, ChasisNo, EngineNo, BrandName, VehicleModel, VehicleColor)
-                    OUTPUT INSERTED.*
-                    VALUES (@userId, @regNo, @chassis, @engine, @brand, @model, @color)`);
-        res.status(201).json(result.recordset[0]);
-    } catch (err) { res.status(400).json({ error: err.message }); }
+            .input('color', sql.NVarChar(100), typeof VehicleColor === 'string' ? VehicleColor.trim() || null : null)
+            .query(`DECLARE @created TABLE(VehicleID int); INSERT INTO WorkshopVehicles (EndUserID, RegistrationNo, ChasisNo, EngineNo, BrandName, VehicleModel, VehicleColor)
+                    OUTPUT INSERTED.VehicleID INTO @created
+                    VALUES (@userId, @regNo, @chassis, @engine, @brand, @model, @color); SELECT v.* FROM WorkshopVehicles v JOIN @created c ON c.VehicleID=v.VehicleID;`);
+        const updated=await fillOpenJobCardColours(tx,result.recordset[0].VehicleID,Number(req.params.id));
+        await tx.commit();
+        res.status(201).json({...result.recordset[0],UpdatedOpenJobCards:updated.length});
+    } catch (err) { if(tx&&!tx._aborted)await tx.rollback().catch(()=>{});res.status(400).json({ error: err.message }); }
 };
 
 exports.updateCustomerVehicle = async (req, res) => {
+    let tx;
     try {
         const { RegistrationNo, ChasisNo, EngineNo, BrandName, VehicleModel, VehicleColor } = req.body;
         const pool = await getPool();
-        const r = await pool.request()
+        tx=new sql.Transaction(pool);await tx.begin();
+        const r = await new sql.Request(tx)
             .input('vid',     sql.Int,          parseInt(req.params.vehicleId))
             .input('userId',  sql.Int,          parseInt(req.params.id))
             .input('regNo',   sql.NVarChar(150), RegistrationNo)
@@ -240,19 +247,21 @@ exports.updateCustomerVehicle = async (req, res) => {
             .input('engine',  sql.NVarChar(150), EngineNo)
             .input('brand',   sql.NVarChar(150), BrandName)
             .input('model',   sql.NVarChar(150), VehicleModel)
-            .input('color',   sql.NVarChar(100), VehicleColor || null)
-            .query(`UPDATE WorkshopVehicles
+            .input('color',   sql.NVarChar(100), typeof VehicleColor === 'string' ? VehicleColor.trim() || null : null)
+            .query(`DECLARE @updated TABLE(VehicleID int); UPDATE WorkshopVehicles
                        SET RegistrationNo = @regNo,
                            ChasisNo       = @chassis,
                            EngineNo       = @engine,
                            BrandName      = @brand,
                            VehicleModel   = @model,
                            VehicleColor   = @color
-                     OUTPUT INSERTED.*
-                     WHERE VehicleID = @vid AND EndUserID = @userId`);
-        if (!r.recordset.length) return res.status(404).json({ error: 'Vehicle not found for this customer' });
-        res.json(r.recordset[0]);
-    } catch (err) { res.status(400).json({ error: err.message }); }
+                     OUTPUT INSERTED.VehicleID INTO @updated
+                     WHERE VehicleID = @vid AND EndUserID = @userId; SELECT v.* FROM WorkshopVehicles v JOIN @updated u ON u.VehicleID=v.VehicleID;`);
+        if (!r.recordset.length) {await tx.rollback();return res.status(404).json({ error: 'Vehicle not found for this customer' });}
+        const updated=await fillOpenJobCardColours(tx,r.recordset[0].VehicleID,Number(req.params.id));
+        await tx.commit();
+        res.json({...r.recordset[0],UpdatedOpenJobCards:updated.length});
+    } catch (err) { if(tx&&!tx._aborted)await tx.rollback().catch(()=>{});res.status(400).json({ error: err.message }); }
 };
 
 // ============== PARTIES (Credit) ==============
@@ -937,7 +946,13 @@ exports.getJobCardById = async (req, res) => {
         const pool = await getPool();
         const jc = await pool.request()
             .input('id', sql.Int, req.params.id)
-            .query("SELECT *, FORMAT(PromisedDate, 'dd MMM yyyy, hh:mm tt', 'en-US') AS PromisedDateText FROM vw_WorkshopJobCards WHERE JobCardId = @id");
+            .query(`SELECT card.*, FORMAT(card.PromisedDate, 'dd MMM yyyy, hh:mm tt', 'en-US') AS PromisedDateText,
+                matched.CustomerVehicleColor
+                FROM vw_WorkshopJobCards card
+                OUTER APPLY(SELECT CASE WHEN COUNT(*)=1 THEN MAX(NULLIF(LTRIM(RTRIM(vehicle.VehicleColor)),'')) END CustomerVehicleColor
+                    FROM WorkshopVehicles vehicle WHERE vehicle.EndUserID=card.EndUserID
+                    AND (${customerVehicleMatchSql('card','vehicle')})) matched
+                WHERE card.JobCardId=@id`);
         if (jc.recordset.length === 0) return res.status(404).json({ error: 'Job Card not found' });
 
         const labour = await pool.request()

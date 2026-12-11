@@ -251,7 +251,7 @@ export default function JobCardForm() {
             VersionCode: jc.VersionCode || '',
             VehicleCode: jc.VehicleCode || '',
             BatteryNo: jc.BatteryNo || '',
-            VehicleColor: jc.VehicleColor || '',
+            VehicleColor: String(jc.VehicleColor || '').trim() || (!jc.IsFinalized ? jc.CustomerVehicleColor : '') || '',
             KiloMeter: jc.Odometer || '',
             Millage: jc.Millage || '',
             ReceiptDate: toDTLocalInput(jc.ReceiptDate),
@@ -336,6 +336,23 @@ export default function JobCardForm() {
     init();
   }, [id, isEdit]);
 
+  // Returning from the customer screen should pick up a newly saved colour
+  // without replacing any other unsaved job-card fields.
+  useEffect(() => {
+    if (!isEdit || isFinalized || String(form.VehicleColor || '').trim()) return;
+    let pending;
+    const refreshColour = () => {
+      pending?.abort(); pending = new AbortController();
+      axios.get(`${API}/job-cards/${id}`, { signal: pending.signal }).then(({ data }) => {
+        const colour = data.VehicleColor?.trim() || (!data.IsFinalized ? data.CustomerVehicleColor?.trim() : '');
+        if (colour) setForm(current => String(current.VehicleColor || '').trim()
+          ? current : { ...current, VehicleColor: colour });
+      }).catch(() => {});
+    };
+    window.addEventListener('focus', refreshColour);
+    return () => { pending?.abort(); window.removeEventListener('focus', refreshColour); };
+  }, [id, isEdit, isFinalized, form.VehicleColor]);
+
   const searchCustomers = useCallback(async (val) => {
     if (val.length < 2) { setCustomers([]); return; }
     try {
@@ -356,7 +373,7 @@ export default function JobCardForm() {
       setCustomerVehicles(res.data);
       if (res.data.length === 1) {
         const v = res.data[0];
-        setForm(p => ({ ...p, VehicleRegNo: v.RegistrationNo || '', ChasisNo: v.ChasisNo || '', EngineNo: v.EngineNo || '', VersionCode: v.VehicleModel || '' }));
+        setForm(p => ({ ...p, VehicleRegNo: v.RegistrationNo || '', ChasisNo: v.ChasisNo || '', EngineNo: v.EngineNo || '', VersionCode: v.VehicleModel || '', VehicleColor: v.VehicleColor || '' }));
       }
     } catch { /* Vehicle details can still be entered manually. */ }
   };
@@ -1172,8 +1189,8 @@ export default function JobCardForm() {
                       value={form.VehicleRegNo}
                       onChange={regNo => {
                         const v = customerVehicles.find(cv => cv.RegistrationNo === regNo);
-                        if (v) setForm(p => ({ ...p, VehicleRegNo: v.RegistrationNo || '', ChasisNo: v.ChasisNo || '', EngineNo: v.EngineNo || '', VersionCode: v.VehicleModel || '' }));
-                        else setForm(p => ({ ...p, VehicleRegNo: '' }));
+                        if (v) setForm(p => ({ ...p, VehicleRegNo: v.RegistrationNo || '', ChasisNo: v.ChasisNo || '', EngineNo: v.EngineNo || '', VersionCode: v.VehicleModel || '', VehicleColor: v.VehicleColor || '' }));
+                        else setForm(p => ({ ...p, VehicleRegNo: '', VehicleColor: '' }));
                       }}
                       placeholder="-- Choose saved vehicle --"
                       title="Pick a saved vehicle"

@@ -94,17 +94,18 @@ export default function WorkshopCustomers() {
     setSaving(true);
     try {
       const regNo = vehicleForm.RegistrationNo;
+      let saved;
       if (editingVehicleId) {
-        await axios.put(`${API}/customers/${editing}/vehicles/${editingVehicleId}`, vehicleForm);
+        saved = await axios.put(`${API}/customers/${editing}/vehicles/${editingVehicleId}`, vehicleForm);
       } else {
-        await axios.post(`${API}/customers/${editing}/vehicles`, vehicleForm);
+        saved = await axios.post(`${API}/customers/${editing}/vehicles`, vehicleForm);
       }
       setShowVehicleForm(false);
       setEditingVehicleId(null);
       setVehicleForm(emptyVehicle);
       const res = await axios.get(`${API}/customers/${editing}/vehicles`);
       setCustomerVehicles(res.data);
-      notify({ type: 'success', title: editingVehicleId ? 'Vehicle updated' : 'Vehicle added', message: regNo });
+      notify({ type: 'success', title: editingVehicleId ? 'Vehicle updated' : 'Vehicle added', message: saved.data.UpdatedOpenJobCards ? `${regNo}. Colour added to ${saved.data.UpdatedOpenJobCards} matching open job card(s).` : regNo });
     } catch (err) {
       notify({ type: 'error', title: editingVehicleId ? 'Could not update vehicle' : 'Could not add vehicle', message: err.response?.data?.error || err.message });
     }
@@ -225,7 +226,7 @@ export default function WorkshopCustomers() {
                       </div>
                       <div className="grid-2" style={{marginBottom:'12px'}}>
                         <div className="form-group"><label>Engine No</label><input type="text" value={vehicleForm.EngineNo} onChange={e => setVehicleForm({...vehicleForm, EngineNo: e.target.value})} /></div>
-                        <div className="form-group"><label>Color</label><input type="text" value={vehicleForm.VehicleColor} onChange={e => setVehicleForm({...vehicleForm, VehicleColor: e.target.value})} placeholder="e.g. WHITE, GRAY, BLACK" /></div>
+                        <div className="form-group"><label>Color</label><input type="text" maxLength={100} value={vehicleForm.VehicleColor} onChange={e => setVehicleForm({...vehicleForm, VehicleColor: e.target.value})} placeholder="e.g. WHITE, GRAY, BLACK" /></div>
                       </div>
                       <div style={{display:'flex',gap:'8px'}}>
                         <button type="submit" disabled={saving} className="btn" style={{flex:1}}>{editingVehicleId ? 'Update Vehicle' : 'Save Vehicle'}</button>
