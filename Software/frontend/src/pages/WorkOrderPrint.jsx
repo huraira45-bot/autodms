@@ -187,6 +187,9 @@ export default function WorkOrderPrint({ apiBase = '/api/workshop/job-cards' }) 
                         <td colSpan={2} className="val"><b>Is Appointment</b> [ ]</td>
                     </tr>
                     <tr>
+                        <td className="lbl">Colour</td><td colSpan={8} className="val">{jc.VehicleColor?.trim() || 'Not recorded'}</td>
+                    </tr>
+                    <tr>
                         <td className="lbl">CNIC #</td><td colSpan={3} className="val">{jc.CustomerCNIC || '- -'}</td>
                         <td className="lbl">DOB</td><td colSpan={4} className="val">{d(jc.CustomerDOB) || '- -'}</td>
                     </tr>

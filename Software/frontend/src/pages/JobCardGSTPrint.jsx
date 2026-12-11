@@ -81,6 +81,10 @@ export default function JobCardGSTPrint() {
                         <td className="lbl">CNIC</td>
                         <td className="val" colSpan={3}>{d.Recipient?.cnic || ''}</td>
                     </tr>
+                    <tr>
+                        <td className="lbl">Vehicle colour</td><td className="val">{d.VehicleColor?.trim() || 'Not recorded'}</td>
+                        <td className="lbl">Registration</td><td className="val" colSpan={3}>{d.VehicleRegNo || 'Not recorded'}</td>
+                    </tr>
                     {(d.Recipient?.contactPerson || d.Recipient?.contactMobile || d.Recipient?.email) && (
                         <tr>
                             <td className="lbl">Contact</td>

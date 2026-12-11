@@ -131,8 +131,8 @@ export default function JobCardDepreciationPrint() {
                         <td className="val">{jc.CustomerName || jc.PartyName || ''}</td>
                         <td className="lbl">Vehicle:</td>
                         <td className="val">{vehicleName}</td>
-                        <td className="lbl">Color:</td>
-                        <td className="val">{jc.VehicleColor || ''}</td>
+                        <td className="lbl">Colour:</td>
+                        <td className="val">{jc.VehicleColor?.trim() || 'Not recorded'}</td>
                         <td className="lbl">Engine #:</td>
                         <td className="val">{jc.EngineNo || ''}</td>
                     </tr>

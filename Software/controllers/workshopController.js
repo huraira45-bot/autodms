@@ -762,7 +762,7 @@ exports.getJobCardInvoiceData = async (req, res) => {
             .query(`SELECT jc.JobCardId, jc.JobCardNo, jc.jobCode, jc.IsFinalized,
                            jc.Remarks, jc.VOCRemarks, jc.EstimatedRONo, jc.IsEstimatedRO,
                            jc.EndUserID, jc.PartyID,
-                           jc.VehicleRegNo, jc.FinalizedAt,
+                           jc.VehicleRegNo, jc.VehicleColor, jc.FinalizedAt,
                            t.ReceivableAccount AS TypeReceivableGL,
                            -- Party creation form fields (owner ask 2026-07-05):
                            -- pull the FULL party record so the tax invoice
@@ -919,6 +919,7 @@ exports.getJobCardInvoiceData = async (req, res) => {
             IsFinalized:     !!jc.IsFinalized,
             FinalizedAt:     jc.FinalizedAt,
             VehicleRegNo:    jc.VehicleRegNo || '',
+            VehicleColor:    jc.VehicleColor || null,
             Recipient:       recipient,
             JobDescription:  jobDescription,
             Parts:           parts.recordset,

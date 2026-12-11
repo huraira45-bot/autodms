@@ -269,7 +269,7 @@ export default function CreditInvoicePrint() {
                         <th>Engine #</th>
                         <th>KM</th>
                         <th>Chasis #</th>
-                        <th>Color</th>
+                        <th>Colour</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -279,7 +279,7 @@ export default function CreditInvoicePrint() {
                         <td>{jc.EngineNo || '—'}</td>
                         <td>{jc.Odometer || jc.KiloMeter || jc.KM || '—'}</td>
                         <td>{jc.ChasisNo || jc.ChassisNo || '—'}</td>
-                        <td>{jc.VehicleColor || '—'}</td>
+                        <td>{jc.VehicleColor?.trim() || 'Not recorded'}</td>
                     </tr>
                 </tbody>
             </table>
