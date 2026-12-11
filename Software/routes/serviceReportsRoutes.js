@@ -4,7 +4,9 @@ const c = require('../controllers/serviceReportsController');
 const { requireAccess, requireAnyAccess } = require('../middleware/permissions');
 const dmsJobCards = require('../controllers/dmsJobCardReportController');
 const performance = require('../controllers/workshopPerformanceController');
+const grOdometer = require('../controllers/grOdometerReportController');
 
+router.get('/gr-odometer', requireAccess('report:gr_odometer'), grOdometer.report);
 router.get('/dms-job-cards', requireAnyAccess('report:job_card_register', 'workshop_jobs:view'), dmsJobCards.report);
 
 router.get('/job-card-register',     requireAccess('report:job_card_register'),     c.jobCardRegister);

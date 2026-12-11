@@ -187,6 +187,7 @@ const SECTIONS = [
     {
         name: 'REPORTS — WORKSHOP / SERVICE',
         items: [
+            { key: 'report:gr_odometer', label: 'GR Monthly Odometer Report', kind: 'report' },
             { key: 'report:job_card_register',     label: 'Job Card Register',     kind: 'report' },
             { key: 'report:advisor_performance',   label: 'Advisor Performance',   kind: 'report' },
             { key: 'report:revenue_summary',       label: 'Service Revenue Summary', kind: 'report' },

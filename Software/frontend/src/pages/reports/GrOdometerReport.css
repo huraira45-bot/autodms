@@ -1,0 +1,72 @@
+.gr-odometer-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.gr-odometer-table-wrap {
+  overflow-x: auto;
+}
+.gr-odometer-report table {
+  width: 100%;
+  min-width: 1050px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+.gr-odometer-report th,
+.gr-odometer-report td {
+  text-align: left;
+  vertical-align: top;
+  padding: 9px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  border-bottom: 1px solid #dbe2ea;
+}
+.gr-odometer-report th {
+  background: #f1f5f9;
+}
+.gr-odometer-report ul {
+  padding-left: 15px;
+  margin: 0 0 5px;
+}
+.gr-odometer-report small {
+  font-size: 11px;
+}
+@media print {
+  .gr-odometer-report,
+  .gr-odometer-report .card,
+  .gr-odometer-report td {
+    background: white !important;
+  }
+  .gr-odometer-report .gr-odometer-date {
+    white-space: nowrap !important;
+    font-size: 7.5pt !important;
+  }
+  .gr-odometer-table-wrap {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .gr-odometer-report table {
+    min-width: 0 !important;
+    width: 100% !important;
+    font-size: 8pt !important;
+  }
+  .gr-odometer-report th,
+  .gr-odometer-report td {
+    padding: 2mm !important;
+    line-height: 1.3;
+  }
+  .gr-odometer-report small {
+    font-size: 7pt;
+  }
+  .gr-odometer-report thead {
+    display: table-header-group;
+  }
+  .gr-odometer-report tr {
+    break-inside: avoid;
+  }
+  .gr-odometer-report a {
+    text-decoration: none;
+    color: inherit;
+  }
+}

@@ -199,6 +199,7 @@ import ServiceCampaignsAdmin from './pages/ServiceCampaignsAdmin';
 // Module-scoped reports
 import { JobCardRegister, AdvisorPerformance, ServiceRevenueSummary, InsuranceClaims, LapsedCustomers } from './pages/reports/Service';
 import { TechnicianPerformance, DepartmentPerformance } from './pages/reports/WorkshopPerformance';
+import GrOdometerReport from './pages/reports/GrOdometerReport';
 import DmsJobCardReport from './pages/reports/DmsJobCardReport';
 import { TaxInvoiceTracker } from './pages/reports/TaxInvoiceTracker';
 import { StoreSaleTaxInvoiceTracker } from './pages/reports/StoreSaleTaxInvoiceTracker';
@@ -440,6 +441,7 @@ function LegacySidebar() {
                         <FileBarChart size={20} /> Technician Performance
                     </NavLink>
                 )}
+                {canReport('gr_odometer') && (<NavLink to="/reports/service/gr-odometer" className={({ isActive }) => isActive ? 'erp-nav-item active' : 'erp-nav-item'}><FileBarChart size={20} /> GR Monthly Odometer Report</NavLink>)}
                 {canReport('workshop_department_performance') && (
                     <NavLink to="/reports/service/department-performance" className={({ isActive }) => isActive ? 'erp-nav-item active' : 'erp-nav-item'}>
                         <FileBarChart size={20} /> Department Performance
@@ -1171,6 +1173,7 @@ function AppShell() {
                     <Route path="/reports/inventory-valuation"  element={<ProtectedRoute><InventoryValuation /></ProtectedRoute>} />
 
                     {/* Service (workshop) reports */}
+                    <Route path="/reports/service/gr-odometer" element={<ProtectedRoute moduleKey="report:gr_odometer"><GrOdometerReport /></ProtectedRoute>} />
                     <Route path="/reports/service/dms-job-cards"         element={<ProtectedRoute><DmsJobCardReport /></ProtectedRoute>} />
                     <Route path="/reports/service/job-card-register"     element={<ProtectedRoute><JobCardRegister /></ProtectedRoute>} />
                     <Route path="/reports/service/advisor-performance"   element={<ProtectedRoute><AdvisorPerformance /></ProtectedRoute>} />
