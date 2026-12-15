@@ -1,3 +1,4 @@
+import './BookingServices.css';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { useSalesAccess } from '../../context/useSalesAccess';
@@ -59,12 +60,14 @@ export default function ServiceVendors() {
     }
   }
   return (
-    <div>
-      <h2>Insurance, Tracker & Registration Vendors</h2>
-      <p>
-        Set up service vendors here. No accounting account is needed. History is retained when a
-        vendor is deactivated.
-      </p>
+    <div className="booking-service-page">
+      <header className="service-page-header">
+        <h2>Insurance, Tracker & Registration Vendors</h2>
+        <p>
+          Set up service vendors here. No accounting account is needed. History is retained when a
+          vendor is deactivated.
+        </p>
+      </header>
       {error && (
         <p role="alert" className="erp-alert danger">
           {error}
@@ -72,12 +75,10 @@ export default function ServiceVendors() {
       )}
       {message && <p role="status">{message}</p>}
       {(access.allows('insert') || id) && (
-        <form className="card" onSubmit={save}>
-          <fieldset
-            disabled={busy}
-            style={{ border: 0, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'end' }}
-          >
-            <label>
+        <form className="card service-card" onSubmit={save}>
+          <h3 className="service-section-title">{id ? 'Edit vendor' : 'New vendor'}</h3>
+          <fieldset disabled={busy} className="service-grid service-vendor-grid">
+            <label className="service-field">
               Vendor name
               <input
                 required
@@ -86,7 +87,7 @@ export default function ServiceVendors() {
                 onChange={(e) => setForm({ ...form, VendorName: e.target.value })}
               />
             </label>
-            <label>
+            <label className="service-field">
               Service
               <select
                 value={form.ServiceType}
@@ -97,7 +98,7 @@ export default function ServiceVendors() {
                 ))}
               </select>
             </label>
-            <label>
+            <label className="service-field">
               Contact / phone
               <input
                 maxLength={200}
@@ -105,74 +106,89 @@ export default function ServiceVendors() {
                 onChange={(e) => setForm({ ...form, Contact: e.target.value })}
               />
             </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={form.IsActive}
-                onChange={(e) => setForm({ ...form, IsActive: e.target.checked })}
-              />{' '}
-              Active
-            </label>
-            <button
-              className="erp-btn erp-btn-primary"
-              disabled={!access.allows(id ? 'edit' : 'insert')}
-            >
-              Save vendor
-            </button>
-            <button
-              type="button"
-              className="erp-btn"
-              onClick={() => {
-                setId(null);
-                setForm(empty);
-              }}
-            >
-              Clear
-            </button>
+            <div className="service-vendor-footer">
+              <label className="service-checkbox">
+                <input
+                  type="checkbox"
+                  checked={form.IsActive}
+                  onChange={(e) => setForm({ ...form, IsActive: e.target.checked })}
+                />{' '}
+                Active
+              </label>
+              <div className="service-actions">
+                <button
+                  className="erp-btn erp-btn-primary"
+                  disabled={!access.allows(id ? 'edit' : 'insert')}
+                >
+                  Save vendor
+                </button>
+                <button
+                  type="button"
+                  className="erp-btn"
+                  onClick={() => {
+                    setId(null);
+                    setForm(empty);
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
           </fieldset>
         </form>
       )}
-      <div className="card">
-        <table className="erp-table" style={{ width: '100%' }}>
-          <thead>
-            <tr>
-              <th>Vendor</th>
-              <th>Service</th>
-              <th>Contact</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.VendorID}>
-                <td>{r.VendorName}</td>
-                <td>{r.ServiceType}</td>
-                <td>{r.Contact || '-'}</td>
-                <td>{r.IsActive ? 'Active' : 'Inactive'}</td>
-                <td>
-                  {access.allows('edit') && (
-                    <button
-                      className="erp-btn"
-                      disabled={busy}
-                      onClick={() => {
-                        setId(r.VendorID);
-                        setForm({ ...r, IsActive: !!r.IsActive, Contact: r.Contact || '' });
-                      }}
-                    >
-                      Edit
-                    </button>
-                  )}
-                  {access.allows('delete') && (
-                    <button className="erp-btn" disabled={busy} onClick={() => remove(r)}>
-                      Delete
-                    </button>
-                  )}
-                </td>
+      <div className="card service-card">
+        <h3 className="service-section-title">
+          Service vendors <span className="service-count">{rows.length}</span>
+        </h3>
+        <div className="service-table-scroll">
+          <table className="erp-table" style={{ width: '100%' }}>
+            <thead>
+              <tr>
+                <th>Vendor</th>
+                <th>Service</th>
+                <th>Contact</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.VendorID}>
+                  <td>{r.VendorName}</td>
+                  <td>{r.ServiceType}</td>
+                  <td>{r.Contact || '-'}</td>
+                  <td>
+                    <span className={`service-badge ${r.IsActive ? 'service-badge-success' : ''}`}>
+                      {r.IsActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
+                  <td>
+                    <div className="service-row-actions">
+                      {access.allows('edit') && (
+                        <button
+                          className="erp-btn"
+                          disabled={busy}
+                          onClick={() => {
+                            setId(r.VendorID);
+                            setForm({ ...r, IsActive: !!r.IsActive, Contact: r.Contact || '' });
+                          }}
+                        >
+                          Edit
+                        </button>
+                      )}
+                      {access.allows('delete') && (
+                        <button className="erp-btn" disabled={busy} onClick={() => remove(r)}>
+                          Delete
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {!rows.length && <p>No vendors yet.</p>}
       </div>
     </div>

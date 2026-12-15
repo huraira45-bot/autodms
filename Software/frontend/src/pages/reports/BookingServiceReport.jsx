@@ -1,3 +1,4 @@
+import '../sales/BookingServices.css';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
@@ -18,8 +19,8 @@ function Controls({ params, updateParam }) {
       .catch(() => {});
   }, []);
   return (
-    <>
-      <label>
+    <div className="booking-service-filters">
+      <label className="service-field">
         Receipt from
         <input
           type="date"
@@ -27,11 +28,11 @@ function Controls({ params, updateParam }) {
           onChange={(e) => updateParam('from', e.target.value)}
         />
       </label>
-      <label>
+      <label className="service-field">
         To
         <input type="date" value={params.to} onChange={(e) => updateParam('to', e.target.value)} />
       </label>
-      <label>
+      <label className="service-field">
         Service
         <select
           value={params.serviceType || ''}
@@ -43,7 +44,7 @@ function Controls({ params, updateParam }) {
           ))}
         </select>
       </label>
-      <label>
+      <label className="service-field">
         Vendor
         <select
           value={params.vendorId || ''}
@@ -57,7 +58,7 @@ function Controls({ params, updateParam }) {
           ))}
         </select>
       </label>
-      <label>
+      <label className="service-field">
         Salesperson
         <select
           value={params.employeeId || ''}
@@ -72,20 +73,24 @@ function Controls({ params, updateParam }) {
         </select>
       </label>
       <form
+        className="service-report-search"
         onSubmit={(e) => {
           e.preventDefault();
           updateParam('search', search.trim() || undefined);
         }}
       >
-        <input
-          maxLength={150}
-          placeholder="Booking / DMS / customer / vendor / salesperson"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <label className="service-field">
+          Search
+          <input
+            maxLength={150}
+            placeholder="Booking / DMS / customer / vendor / salesperson"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
         <button className="erp-btn">Search</button>
       </form>
-    </>
+    </div>
   );
 }
 export default function BookingServiceReport({ kind = 'vendor' }) {

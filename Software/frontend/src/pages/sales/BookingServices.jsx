@@ -1,3 +1,4 @@
+import './BookingServices.css';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
@@ -27,8 +28,8 @@ export function ProofInput({
   label = 'Payment proof (required)',
 }) {
   return (
-    <div>
-      <label>
+    <div className="service-proof">
+      <label className="service-field">
         {label}
         <input
           type="file"
@@ -43,13 +44,13 @@ export function ProofInput({
         onScanned={(files) => setFile(files[0] || null)}
         onBusyChange={onBusyChange}
       />
-      {file && <p>{file.name}</p>}
+      {file && <p className="service-file-name">Selected: {file.name}</p>}
     </div>
   );
 }
 export function VoucherLink({ id, no, status }) {
   return id ? (
-    <span>
+    <span className="service-voucher">
       <Link
         to={
           '/vouchers/' +
@@ -60,7 +61,9 @@ export function VoucherLink({ id, no, status }) {
       >
         {no || '#' + id}
       </Link>{' '}
-      <small>{status || 'Draft'}</small>
+      <small className={`service-badge ${status === 'Posted' ? 'service-badge-success' : ''}`}>
+        {status || 'Draft'}
+      </small>
     </span>
   ) : (
     <span>-</span>
@@ -168,17 +171,15 @@ export default function BookingServices({ billing = false }) {
     }
   }
   return (
-    <div>
-      <h2>
-        {billing
-          ? 'Service Vendor Bills & Settlement'
-          : 'Booking Services - Insurance / Tracker / Registration'}
-      </h2>
-      <p>
-        {billing
-          ? 'Record the vendor bill, then create Draft BPV and settlement JV. Accounts finalizes BRV, BPV, then JV. Only positive surplus is split 50/50.'
-          : 'Sell a service after issuing the booking gate pass. Payment proof, receiving bank and salesperson are required.'}
-      </p>
+    <div className="booking-service-page">
+      <header className="service-page-header">
+        <h2>{billing ? 'Service Vendor Bills & Settlement' : 'Booking Services'}</h2>
+        <p>
+          {billing
+            ? 'Record the vendor bill, then create Draft BPV and settlement JV. Accounts finalizes BRV, BPV, then JV. Only positive surplus is split 50/50.'
+            : 'Sell a service after issuing the booking gate pass. Payment proof, receiving bank and salesperson are required.'}
+        </p>
+      </header>
       {error && (
         <p role="alert" className="erp-alert danger">
           {error}
@@ -187,8 +188,8 @@ export default function BookingServices({ billing = false }) {
       {message && <p role="status">{message}</p>}
       {!billing && access.allows('insert') && (
         <>
-          <form className="card" onSubmit={find}>
-            <label>
+          <form className="card service-card service-search-bar" onSubmit={find}>
+            <label className="service-field">
               Find delivered booking
               <input
                 value={search}
@@ -198,16 +199,11 @@ export default function BookingServices({ billing = false }) {
             </label>
             <button className="erp-btn">Find booking</button>
           </form>
-          <form className="card" onSubmit={save}>
-            <fieldset disabled={busy || scanBusy} style={{ border: 0 }}>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))',
-                  gap: 14,
-                }}
-              >
-                <label>
+          <form className="card service-card" onSubmit={save}>
+            <h3 className="service-section-title">Service & receipt details</h3>
+            <fieldset disabled={busy || scanBusy} className="service-fieldset">
+              <div className="service-grid">
+                <label className="service-field service-span-2">
                   Booking
                   <SearchableSelect
                     value={form.BookingID}
@@ -219,7 +215,7 @@ export default function BookingServices({ billing = false }) {
                     }))}
                   />
                 </label>
-                <label>
+                <label className="service-field">
                   Service
                   <select
                     value={form.ServiceType}
@@ -230,7 +226,7 @@ export default function BookingServices({ billing = false }) {
                     ))}
                   </select>
                 </label>
-                <label>
+                <label className="service-field">
                   Salesperson
                   <SearchableSelect
                     value={form.SalespersonID}
@@ -241,7 +237,7 @@ export default function BookingServices({ billing = false }) {
                     }))}
                   />
                 </label>
-                <label>
+                <label className="service-field">
                   Receipt date
                   <input
                     required
@@ -250,7 +246,7 @@ export default function BookingServices({ billing = false }) {
                     onChange={(e) => change('SaleDate', e.target.value)}
                   />
                 </label>
-                <label>
+                <label className="service-field">
                   Customer payment received (PKR)
                   <input
                     required
@@ -261,7 +257,7 @@ export default function BookingServices({ billing = false }) {
                     onChange={(e) => change('AmountReceived', e.target.value)}
                   />
                 </label>
-                <label>
+                <label className="service-field">
                   Receiving bank
                   <select
                     required
@@ -276,7 +272,7 @@ export default function BookingServices({ billing = false }) {
                     ))}
                   </select>
                 </label>
-                <label>
+                <label className="service-field">
                   Payment reference
                   <input
                     required
@@ -285,7 +281,7 @@ export default function BookingServices({ billing = false }) {
                     onChange={(e) => change('Reference', e.target.value)}
                   />
                 </label>
-                <label>
+                <label className="service-field service-span-all">
                   Notes
                   <input
                     maxLength={1000}
@@ -296,18 +292,20 @@ export default function BookingServices({ billing = false }) {
               </div>
             </fieldset>
             <ProofInput file={proof} setFile={setProof} busy={busy} onBusyChange={setScanBusy} />
-            <button
-              className="erp-btn erp-btn-primary"
-              disabled={busy || scanBusy || !proof || !form.BookingID || !form.SalespersonID}
-            >
-              Save service & create Draft BRV
-            </button>
+            <div className="service-actions">
+              <button
+                className="erp-btn erp-btn-primary"
+                disabled={busy || scanBusy || !proof || !form.BookingID || !form.SalespersonID}
+              >
+                Save service & create Draft BRV
+              </button>
+            </div>
           </form>
         </>
       )}
       {billing && (
-        <div className="card">
-          <label>
+        <div className="card service-card service-search-bar">
+          <label className="service-field">
             Vendor
             <select value={vendor} onChange={(e) => setVendor(e.target.value)}>
               <option value="">All vendors / unassigned</option>
@@ -323,107 +321,116 @@ export default function BookingServices({ billing = false }) {
           </button>
         </div>
       )}
-      <div className="card" style={{ overflowX: 'auto' }}>
-        <table className="erp-table" style={{ width: '100%' }}>
-          <thead>
-            <tr>
-              {[
-                'Booking / customer',
-                'Service / salesperson',
-                'Receipt / BRV',
-                'Vendor / bill',
-                'Vendor payment',
-                'Settlement JV',
-                'Employee share',
-                'Action',
-              ].map((x) => (
-                <th key={x}>{x}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.ServiceID}>
-                <td>
-                  <Link to={'/sales/bookings/' + r.BookingID}>{r.BookingNo}</Link>
-                  <div>{r.CustomerName}</div>
-                  <small>DMS: {r.DMSBookingNumber || '-'}</small>
-                </td>
-                <td>
-                  {r.ServiceType}
-                  <div>{r.EmployeeName}</div>
-                  <small>{String(r.SaleDate).slice(0, 10)}</small>
-                </td>
-                <td>
-                  {fmt(r.AmountReceived)}
-                  <div>
-                    <VoucherLink
-                      id={r.ReceiptVoucherID}
-                      no={r.ReceiptVoucherNo}
-                      status={r.ReceiptStatus}
-                    />
-                  </div>
-                  <button
-                    className="erp-btn"
-                    onClick={async () => {
-                      try {
-                        const d = await axios.get(
-                          '/api/booking-services/sales/' + r.ServiceID + '/documents/payment',
-                          { responseType: 'blob' },
-                        );
-                        const u = URL.createObjectURL(d.data);
-                        window.open(u, '_blank', 'noopener');
-                        setTimeout(() => URL.revokeObjectURL(u), 60000);
-                      } catch (e) {
-                        setError(e.response?.data?.error || e.message);
-                      }
-                    }}
-                  >
-                    Payment proof
-                  </button>
-                </td>
-                <td>
-                  {r.VendorName || 'Unassigned'}
-                  <div>{r.BillNo || '-'}</div>
-                  {r.BillAmount != null ? fmt(r.BillAmount) : 'Bill not entered'}
-                  {r.BillProofName && (
-                    <button className="erp-btn" onClick={() => downloadProof(r.ServiceID, 'bill')}>
-                      Vendor bill document
-                    </button>
-                  )}
-                </td>
-                <td>
-                  <VoucherLink
-                    id={r.PaymentVoucherID}
-                    no={r.PaymentVoucherNo}
-                    status={r.PaymentStatus}
-                  />
-                </td>
-                <td>
-                  <VoucherLink
-                    id={r.AllocationVoucherID}
-                    no={r.AllocationVoucherNo}
-                    status={r.AllocationStatus}
-                  />
-                </td>
-                <td>
-                  {fmt(r.EmployeeShare)}
-                  <small style={{ display: 'block' }}>
-                    {Number(r.EarnedIncentive) > 0 ? 'Earned' : 'Pending / no surplus'}
-                  </small>
-                </td>
-                <td>
-                  {billing && access.allows('edit') && !r.PaymentVoucherID && (
-                    <button className="erp-btn" onClick={() => setSelected(r)}>
-                      Bill / settle
-                    </button>
-                  )}
-                </td>
+      <div className="card service-card">
+        <h3 className="service-section-title">
+          {billing ? 'Vendor bills' : 'Service sales'}{' '}
+          <span className="service-count">{rows.length}</span>
+        </h3>
+        <div className="service-table-scroll">
+          <table className="erp-table" style={{ width: '100%' }}>
+            <thead>
+              <tr>
+                {[
+                  'Booking / customer',
+                  'Service / salesperson',
+                  'Receipt / BRV',
+                  'Vendor / bill',
+                  'Vendor payment',
+                  'Settlement JV',
+                  'Employee share',
+                  'Action',
+                ].map((x) => (
+                  <th key={x}>{x}</th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {!rows.length && <p>No service sales found.</p>}
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.ServiceID}>
+                  <td>
+                    <Link to={'/sales/bookings/' + r.BookingID}>{r.BookingNo}</Link>
+                    <div>{r.CustomerName}</div>
+                    <small>DMS: {r.DMSBookingNumber || '-'}</small>
+                  </td>
+                  <td>
+                    {r.ServiceType}
+                    <div>{r.EmployeeName}</div>
+                    <small>{String(r.SaleDate).slice(0, 10)}</small>
+                  </td>
+                  <td>
+                    {fmt(r.AmountReceived)}
+                    <div>
+                      <VoucherLink
+                        id={r.ReceiptVoucherID}
+                        no={r.ReceiptVoucherNo}
+                        status={r.ReceiptStatus}
+                      />
+                    </div>
+                    <button
+                      className="erp-btn"
+                      onClick={async () => {
+                        try {
+                          const d = await axios.get(
+                            '/api/booking-services/sales/' + r.ServiceID + '/documents/payment',
+                            { responseType: 'blob' },
+                          );
+                          const u = URL.createObjectURL(d.data);
+                          window.open(u, '_blank', 'noopener');
+                          setTimeout(() => URL.revokeObjectURL(u), 60000);
+                        } catch (e) {
+                          setError(e.response?.data?.error || e.message);
+                        }
+                      }}
+                    >
+                      Payment proof
+                    </button>
+                  </td>
+                  <td>
+                    {r.VendorName || 'Unassigned'}
+                    <div>{r.BillNo || '-'}</div>
+                    {r.BillAmount != null ? fmt(r.BillAmount) : 'Bill not entered'}
+                    {r.BillProofName && (
+                      <button
+                        className="erp-btn"
+                        onClick={() => downloadProof(r.ServiceID, 'bill')}
+                      >
+                        Vendor bill document
+                      </button>
+                    )}
+                  </td>
+                  <td>
+                    <VoucherLink
+                      id={r.PaymentVoucherID}
+                      no={r.PaymentVoucherNo}
+                      status={r.PaymentStatus}
+                    />
+                  </td>
+                  <td>
+                    <VoucherLink
+                      id={r.AllocationVoucherID}
+                      no={r.AllocationVoucherNo}
+                      status={r.AllocationStatus}
+                    />
+                  </td>
+                  <td>
+                    {fmt(r.EmployeeShare)}
+                    <small style={{ display: 'block' }}>
+                      {Number(r.EarnedIncentive) > 0 ? 'Earned' : 'Pending / no surplus'}
+                    </small>
+                  </td>
+                  <td>
+                    {billing && access.allows('edit') && !r.PaymentVoucherID && (
+                      <button className="erp-btn" onClick={() => setSelected(r)}>
+                        Bill / settle
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!rows.length && <p>No service sales found.</p>}
+        </div>
       </div>
       {selected && (
         <ServiceBill
@@ -478,22 +485,12 @@ function ServiceBill({ row, options, close, saved }) {
   }
   const surplus = Math.max(0, Number(row.AmountReceived) - Number(form.BillAmount));
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: '#0008',
-        zIndex: 1100,
-        display: 'grid',
-        placeItems: 'center',
-      }}
-    >
+    <div className="service-modal-backdrop">
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Vendor bill and settlement"
-        className="card"
-        style={{ maxWidth: 650, width: '95%', maxHeight: '90vh', overflowY: 'auto' }}
+        className="card booking-service-dialog"
       >
         <h3>
           {row.BookingNo} - {row.ServiceType}
@@ -504,8 +501,8 @@ function ServiceBill({ row, options, close, saved }) {
           </p>
         )}
         <form onSubmit={(e) => submit(e, e.nativeEvent.submitter?.value === 'settle')}>
-          <fieldset disabled={busy || scan} style={{ border: 0, display: 'grid', gap: 12 }}>
-            <label>
+          <fieldset disabled={busy || scan} className="service-grid service-bill-grid">
+            <label className="service-field">
               Vendor
               <select
                 required
@@ -525,7 +522,7 @@ function ServiceBill({ row, options, close, saved }) {
                   ))}
               </select>
             </label>
-            <label>
+            <label className="service-field">
               Vendor bill number
               <input
                 required
@@ -534,7 +531,7 @@ function ServiceBill({ row, options, close, saved }) {
                 onChange={(e) => change('BillNo', e.target.value)}
               />
             </label>
-            <label>
+            <label className="service-field">
               Bill date
               <input
                 required
@@ -543,7 +540,7 @@ function ServiceBill({ row, options, close, saved }) {
                 onChange={(e) => change('BillDate', e.target.value)}
               />
             </label>
-            <label>
+            <label className="service-field">
               Bill amount (PKR)
               <input
                 required
@@ -555,12 +552,12 @@ function ServiceBill({ row, options, close, saved }) {
                 onChange={(e) => change('BillAmount', e.target.value)}
               />
             </label>
-            <p>
+            <p className="service-summary">
               Customer receipt: {fmt(row.AmountReceived)}. Surplus: {fmt(surplus)}. Employee 50%:{' '}
               {fmt(Math.floor((surplus * 100) / 2) / 100)}. Remaining 50% goes to the configured
               dealership account.
             </p>
-            <label>
+            <label className="service-field">
               Payment bank
               <select value={form.BankID} onChange={(e) => change('BankID', e.target.value)}>
                 <option value="">Select for settlement</option>
@@ -571,7 +568,7 @@ function ServiceBill({ row, options, close, saved }) {
                 ))}
               </select>
             </label>
-            <label>
+            <label className="service-field">
               Settlement date
               <input
                 type="date"
@@ -587,7 +584,7 @@ function ServiceBill({ row, options, close, saved }) {
             busy={busy}
             onBusyChange={setScan}
           />
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <div className="service-actions">
             <button className="erp-btn" type="button" disabled={busy || scan} onClick={close}>
               Close
             </button>

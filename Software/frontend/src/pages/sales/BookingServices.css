@@ -1,0 +1,424 @@
+/* Scoped layout for booking services, vendor setup and their report controls. */
+.booking-service-page {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  color: var(--erp-text, #253247);
+}
+.service-page-header {
+  padding: 4px 0;
+}
+.service-page-header h2 {
+  margin: 0 0 7px;
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 650;
+}
+.service-page-header p {
+  margin: 0;
+  max-width: 900px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--erp-text-muted, #64748b);
+}
+.booking-service-page .service-card {
+  margin: 0;
+  padding: 20px;
+  min-width: 0;
+}
+.service-section-title {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--erp-border, #e2e8f0);
+  font-size: 15px;
+  font-weight: 650;
+}
+.service-count {
+  padding: 2px 8px;
+  background: #f1edf1;
+  color: #714b67;
+  font-size: 12px;
+  border-radius: 20px;
+}
+.service-fieldset,
+.service-grid {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.service-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 20px;
+  align-items: start;
+}
+.service-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  margin: 0;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  color: #475569;
+}
+.service-field > input,
+.service-field > select,
+.service-field > textarea,
+.service-field > div > button {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 40px !important;
+  margin: 0;
+  padding: 8px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: white;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+}
+.service-field > div {
+  min-width: 0;
+  width: 100%;
+  font-weight: 400;
+}
+.service-field > input:focus,
+.service-field > select:focus,
+.service-field > textarea:focus,
+.service-field > div > button:focus-visible {
+  outline: 2px solid #c4a9bc;
+  outline-offset: 1px;
+  border-color: #714b67;
+}
+.service-field > input:disabled,
+.service-field > select:disabled {
+  background: #f8fafc;
+  color: #64748b;
+}
+.service-span-2 {
+  grid-column: span 2;
+}
+.service-span-all {
+  grid-column: 1 / -1;
+}
+.service-search-bar {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.service-search-bar > .service-field {
+  flex: 1 1 300px;
+  max-width: 650px;
+}
+.service-search-bar > .erp-btn {
+  margin: 0;
+  min-height: 40px;
+}
+.service-vendor-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 16px;
+}
+.service-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  min-height: 38px;
+}
+.service-checkbox > input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #714b67;
+}
+.service-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.service-vendor-footer .service-actions {
+  margin-top: 0;
+}
+.service-actions .erp-btn,
+.service-row-actions .erp-btn {
+  margin: 0;
+  min-height: 36px;
+}
+.service-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.service-proof {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin-top: 20px;
+  padding: 16px;
+  background: #faf9fb;
+  border: 1px dashed #d7cbd4;
+  border-radius: 8px;
+}
+.service-proof > .service-field {
+  max-width: 620px;
+}
+.service-field > input[type='file'] {
+  height: auto;
+  min-height: 42px;
+  padding: 7px;
+  font-size: 12px;
+}
+.service-field > input[type='file']::file-selector-button {
+  border: 0;
+  border-radius: 4px;
+  background: #eee7ec;
+  color: #593b51;
+  padding: 5px 10px;
+  margin-right: 10px;
+  font: inherit;
+  cursor: pointer;
+}
+.service-file-name {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #593b51;
+  font-size: 12px;
+}
+.service-table-scroll {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+.service-table-scroll .erp-table {
+  min-width: 660px;
+  width: 100%;
+  border-collapse: collapse;
+}
+.booking-service-page .service-table-scroll .erp-table th {
+  padding: 12px 14px;
+  white-space: nowrap;
+  font-size: 11px;
+  background: #f8fafc;
+}
+.booking-service-page .service-table-scroll .erp-table td {
+  padding: 14px;
+  vertical-align: top;
+  line-height: 1.55;
+  font-size: 13px;
+  border-bottom: 1px solid #edf0f4;
+}
+.service-voucher {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 4px 0;
+}
+.service-badge {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: #f1edf1;
+  color: #714b67;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.service-badge-success {
+  background: #dcfce7;
+  color: #166534;
+}
+.booking-service-page > [role='status'] {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #bbf7d0;
+  border-radius: 6px;
+  color: #166534;
+  background: #f0fdf4;
+}
+.service-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: #0f172a80;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.service-modal-backdrop .booking-service-dialog {
+  box-sizing: border-box;
+  padding: 24px;
+  margin: 0;
+  width: min(760px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+.booking-service-dialog h3 {
+  margin: 0 0 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.service-bill-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.service-summary {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 14px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.booking-service-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+.booking-service-filters > .service-field {
+  flex: 1 1 150px;
+}
+.service-report-search {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  flex: 2 1 350px;
+  min-width: 0;
+  margin: 0;
+}
+.service-report-search .service-field {
+  flex: 1;
+}
+.service-report-search .erp-btn {
+  min-height: 40px;
+  margin: 0;
+}
+@media (max-width: 1100px) {
+  .service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .service-vendor-grid .service-field:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .booking-service-page {
+    gap: 14px;
+  }
+  .booking-service-page .service-card {
+    padding: 16px;
+  }
+  .service-page-header h2 {
+    font-size: 20px;
+  }
+  .service-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .service-span-2,
+  .service-span-all {
+    grid-column: 1;
+  }
+  .service-search-bar > .service-field {
+    flex-basis: 100%;
+  }
+  .service-modal-backdrop {
+    padding: 10px;
+  }
+  .service-modal-backdrop .booking-service-dialog {
+    padding: 18px;
+    max-height: calc(100dvh - 20px);
+  }
+  .service-actions {
+    justify-content: stretch;
+  }
+  .service-actions .erp-btn {
+    flex: 1 1 100%;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+  }
+  .service-report-search {
+    flex-basis: 100%;
+  }
+  .booking-service-filters > .service-field {
+    flex-basis: 130px;
+  }
+}
+
+/* Allow these pages to shrink inside the desktop shell's grid track. */
+@media screen {
+  .erp-shell:has(.booking-service-page),
+  .erp-shell:has(.booking-service-filters) {
+    grid-template-columns: var(--erp-w-sidebar) minmax(0, 1fr);
+  }
+  .erp-shell:has(.booking-service-page) .erp-topbar,
+  .erp-shell:has(.booking-service-filters) .erp-topbar {
+    min-width: 0;
+  }
+}
+@media screen and (max-width: 1100px) {
+  .erp-shell:has(.booking-service-page) .erp-topbar-search,
+  .erp-shell:has(.booking-service-filters) .erp-topbar-search {
+    display: none;
+  }
+}
+@media screen and (max-width: 640px) {
+  .erp-shell:has(.booking-service-page),
+  .erp-shell:has(.booking-service-filters) {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  .erp-shell:has(.booking-service-page) .erp-brand-name,
+  .erp-shell:has(.booking-service-filters) .erp-brand-name,
+  .erp-shell:has(.booking-service-page) .erp-topbar-date,
+  .erp-shell:has(.booking-service-filters) .erp-topbar-date,
+  .erp-shell:has(.booking-service-page) .erp-topbar-user-name,
+  .erp-shell:has(.booking-service-filters) .erp-topbar-user-name {
+    display: none;
+  }
+  .erp-shell:has(.booking-service-page) .erp-nav-item,
+  .erp-shell:has(.booking-service-filters) .erp-nav-item {
+    font-size: 0;
+    gap: 0;
+    padding: 10px 0;
+    justify-content: center;
+  }
+  .erp-shell:has(.booking-service-page) .erp-topbar,
+  .erp-shell:has(.booking-service-filters) .erp-topbar {
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .service-vendor-footer .service-actions {
+    width: 100%;
+  }
+}
