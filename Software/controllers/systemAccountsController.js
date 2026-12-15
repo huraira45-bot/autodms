@@ -3,6 +3,8 @@ const { sql, getPool } = require('../config/db');
 // Canonical list of system role keys with display metadata.
 // Code never hardcodes a GLCAID — always resolves via dms_SystemAccounts.
 const ROLE_DEFS = [
+    { key: 'BOOKING_SERVICE_VENDOR_CLEARING', label: 'Booking Services - Vendor Clearing', type: 'Either', purpose: 'Shared clearing for Insurance, Tracker and Registration vendor bills. Vendors do not need individual accounts.' },
+    { key: 'BOOKING_SERVICE_SURPLUS', label: 'Booking Services - Dealership Surplus', type: 'Revenue', purpose: 'Dealership share (50%) of positive service surplus after paying the vendor. Employee share credits the employee HR account.' },
     { key: 'CASH_BOOK',                label: 'Cash Book',                type: 'Asset',     purpose: 'Cash receipts and payments' },
     { key: 'GENERAL_CUSTOMER',         label: 'General Customer',         type: 'Asset',     purpose: 'Walk-in cash-sale catch-all subsidiary' },
     { key: 'GST_PAYABLE',              label: 'GST Payable',              type: 'Liability', purpose: 'Output GST collected on parts' },

@@ -173,6 +173,9 @@ import InquiriesAdmin       from './pages/InquiriesAdmin';
 import CampaignsAdmin       from './pages/CampaignsAdmin';
 import VehicleModelsAdmin   from './pages/sales/VehicleModelsAdmin';
 import SalesExecutives from './pages/sales/SalesExecutives';
+import ServiceVendors from './pages/sales/ServiceVendors';
+import BookingServices from './pages/sales/BookingServices';
+import BookingServiceReport from './pages/reports/BookingServiceReport';
 import BookingMonthLocks from './pages/sales/BookingMonthLocks';
 import VehicleVariantsAdmin from './pages/sales/VehicleVariantsAdmin';
 import VehicleInventoryAdmin from './pages/sales/VehicleInventoryAdmin';
@@ -1396,6 +1399,12 @@ function AppShell() {
                         <ProtectedRoute><CampaignsAdmin /></ProtectedRoute>
                     } />
                     <Route path="/sales/booking-month-locks" element={<ProtectedRoute><BookingMonthLocks /></ProtectedRoute>} />
+                    <Route path="/sales/service-vendors" element={<ProtectedRoute><ServiceVendors /></ProtectedRoute>} />
+                    <Route path="/sales/booking-services" element={<ProtectedRoute><BookingServices /></ProtectedRoute>} />
+                    <Route path="/sales/service-bills" element={<ProtectedRoute><BookingServices billing /></ProtectedRoute>} />
+                    <Route path="/reports/sales/booking-service-vendor" element={<ProtectedRoute><BookingServiceReport kind="vendor" /></ProtectedRoute>} />
+                    <Route path="/reports/sales/booking-service-salesperson" element={<ProtectedRoute><BookingServiceReport kind="salesperson" /></ProtectedRoute>} />
+                    <Route path="/reports/sales/booking-service-incentives" element={<ProtectedRoute><BookingServiceReport kind="incentives" /></ProtectedRoute>} />
                     <Route path="/sales/executives" element={
                         <ProtectedRoute moduleKey="sales_admin_settings"><SalesExecutives /></ProtectedRoute>
                     } />

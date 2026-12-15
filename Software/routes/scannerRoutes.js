@@ -12,7 +12,7 @@ const run = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(
 const permitted = (req, res, next) => {
     if (req.user?.groupId === 1) return next();
     const canUpload = strict(req.user)
-        ? [formKey('bookings', 'insert'), formKey('bookings', 'edit'), formKey('historical', 'insert'), formKey('inventory', 'edit')].some(key => req.user.permissions.includes(key))
+        ? [formKey('bookings', 'insert'), formKey('bookings', 'edit'), formKey('historical', 'insert'), formKey('inventory', 'edit'), formKey('booking_services', 'insert'), formKey('service_bills', 'edit')].some(key => req.user.permissions.includes(key))
         : req.user?.modules?.some(key => ['sales_executive', 'sales_agm', 'sales_gm', 'sales_master_settlement', 'sales_admin_settings'].includes(key));
     if (canUpload) return next();
     return res.status(403).json({ error: 'Sales document upload permission is required to scan.' });

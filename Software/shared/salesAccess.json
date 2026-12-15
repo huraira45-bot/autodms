@@ -329,6 +329,81 @@
         "edit": [],
         "delete": []
       }
+    },
+    {
+      "id": "booking_services",
+      "key": "sales_form_booking_services",
+      "label": "Insurance / Tracker / Registration",
+      "nav": "s-booking-services",
+      "path": "/sales/booking-services",
+      "legacy": {
+        "view": [
+          "sales_executive",
+          "sales_admin_settings"
+        ],
+        "insert": [
+          "sales_executive",
+          "sales_admin_settings"
+        ],
+        "edit": [
+          "sales_executive",
+          "sales_admin_settings"
+        ],
+        "delete": [
+          "sales_executive",
+          "sales_admin_settings"
+        ]
+      }
+    },
+    {
+      "id": "service_vendors",
+      "key": "sales_form_service_vendors",
+      "label": "Service Vendors",
+      "nav": "s-service-vendors",
+      "path": "/sales/service-vendors",
+      "legacy": {
+        "view": [
+          "sales_admin_settings",
+          "sales_admin_settings"
+        ],
+        "insert": [
+          "sales_admin_settings",
+          "sales_admin_settings"
+        ],
+        "edit": [
+          "sales_admin_settings",
+          "sales_admin_settings"
+        ],
+        "delete": [
+          "sales_admin_settings",
+          "sales_admin_settings"
+        ]
+      }
+    },
+    {
+      "id": "service_bills",
+      "key": "sales_form_service_bills",
+      "label": "Service Vendor Bills & Settlement",
+      "nav": "s-service-bills",
+      "path": "/sales/service-bills",
+      "legacy": {
+        "view": [
+          "sales_master_settlement",
+          "sales_admin_settings"
+        ],
+        "insert": [
+          "sales_master_settlement",
+          "sales_admin_settings"
+        ],
+        "edit": [
+          "sales_master_settlement",
+          "sales_admin_settings"
+        ],
+        "delete": [
+          "sales_master_settlement",
+          "sales_admin_settings"
+        ]
+      }
     }
   ],
   "reports": [
@@ -491,6 +566,30 @@
       "nav": "r-s-exec",
       "path": "/reports/sales/executive-performance",
       "legacy": "report:executive_performance"
+    },
+    {
+      "id": "booking_service_vendor",
+      "key": "report:booking_service_vendor",
+      "label": "Booking Services - Vendor Report",
+      "nav": "r-s-service-vendor",
+      "path": "/reports/sales/booking-service-vendor",
+      "legacy": "sales_reports"
+    },
+    {
+      "id": "booking_service_salesperson",
+      "key": "report:booking_service_salesperson",
+      "label": "Booking Services - Salesperson Report",
+      "nav": "r-s-service-salesperson",
+      "path": "/reports/sales/booking-service-salesperson",
+      "legacy": "sales_reports"
+    },
+    {
+      "id": "booking_service_incentives",
+      "key": "report:booking_service_incentives",
+      "label": "Booking Services - Incentive Sheet",
+      "nav": "r-s-service-incentives",
+      "path": "/reports/sales/booking-service-incentives",
+      "legacy": "sales_reports"
     }
   ]
 }

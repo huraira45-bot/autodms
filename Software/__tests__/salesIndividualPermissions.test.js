@@ -37,7 +37,7 @@ test('every Sales form has four controls and every report has a distinct key', (
     for (const action of ['view', 'insert', 'edit', 'delete'])
       expect(keys).toContain(f.key + ':' + action);
   expect(new Set(catalog.reports.map((r) => r.key)).size).toBe(catalog.reports.length);
-  expect(catalog.reports).toHaveLength(20);
+  expect(catalog.reports).toHaveLength(23);
 });
 test('legacy role expansion is reviewable and does not rewrite existing rights', () => {
   const original = ['sales_admin_settings', 'sales_reports'];

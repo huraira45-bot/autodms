@@ -59,6 +59,7 @@ const STATUS_STYLE = {
 
 export default function BookingDetail() {
     const salesAccess=useSalesAccess('bookings');
+    const serviceAccess=useSalesAccess('booking_services');
     const { id } = useParams();
     const navigate = useNavigate();
     const { hasModule, user } = useAuth();
@@ -476,6 +477,7 @@ export default function BookingDetail() {
                 </div>
             )}
 
+            {data.GatePassIssuedAt && data.Status !== 'Cancelled' && serviceAccess.allows('insert') && <div className="card"><strong>Customer services after delivery</strong><div style={{display:'flex',gap:10,marginTop:10,flexWrap:'wrap'}}>{['Insurance','Tracker','Registration'].map(service=><Link className="erp-btn" key={service} to={`/sales/booking-services?bookingId=${data.BookingID}&service=${service}`}>{service}</Link>)}</div></div>}
             {/* Documents panel */}
             {data.MasterInvoiceDocumentID && <div className="card" style={{border:'1px solid #bbf7d0',background:'#f0fdf4'}}>
                 <strong>Master invoice uploaded ✓</strong>
