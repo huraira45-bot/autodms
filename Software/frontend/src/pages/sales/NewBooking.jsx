@@ -21,7 +21,6 @@ import SearchableSelect from '../../components/SearchableSelect';
 import BookingExecutiveField, { useSalesExecutives } from './BookingExecutiveField';
 import { ErpControlPanel } from '../../components/erp';
 import BookingDocumentDrop, { uploadBookingDocuments, validateDocumentItems } from './BookingDocumentDrop';
-import CustomerIdentityWarnings, { CustomerIdentityWarningList } from './CustomerIdentityWarnings';
 
 const API = '/api';
 const fmtN = (n) => Number(n || 0).toLocaleString('en-PK');
@@ -281,7 +280,6 @@ export default function NewBooking() {
                         </div>
                     </div>
                 )}
-                <CustomerIdentityWarningList warnings={pickedParty?.IdentityWarnings} />
                 {showCreateCustomer && (
                     <CreateCustomerModal
                         prefillName={partySearch}
@@ -451,7 +449,7 @@ function CreateCustomerModal({ prefillName, onClose, onCreated }) {
             if (!partyId) throw new Error('Created but server did not return a PartyID.');
             // Fetch the full row so the booking form has name/phone/type to render
             const full = await axios.get(`${API}/parties/${partyId}`);
-            onCreated({ ...full.data, IdentityWarnings: r.data.warnings || [] });
+            onCreated(full.data);
         } catch (e) { setErr(e.response?.data?.error || e.response?.data?.details || e.message); }
         setBusy(false);
     };
@@ -471,7 +469,6 @@ function CreateCustomerModal({ prefillName, onClose, onCreated }) {
                 <Field label="CNIC" flex><input value={cnic} onChange={e => setCnic(e.target.value)} style={inputStyle} placeholder="00000-0000000-0" /></Field>
             </div>
             <Field label="NTN (for corporates)"><input value={ntn} onChange={e => setNtn(e.target.value)} style={inputStyle} /></Field>
-            <CustomerIdentityWarnings cnic={cnic} ntn={ntn} />
             <Field label="Address"><textarea rows={2} value={address} onChange={e => setAddress(e.target.value)} style={{ ...inputStyle, resize: 'vertical' }} /></Field>
 
             {/* GL account. Every party posts against its own leaf; without this

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Shell, Field, Err, Actions, inputStyle } from './VehicleModelsAdmin';
-import CustomerIdentityWarnings from './CustomerIdentityWarnings';
 
 export default function EditSalesCustomerModal({ bookingId, onClose, onDone }) {
     const [original, setOriginal] = useState(null), [form, setForm] = useState({});
@@ -32,7 +31,6 @@ export default function EditSalesCustomerModal({ bookingId, onClose, onDone }) {
         {loading ? <p>Loading customer…</p> : original && <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0 }}>
             <p style={{ fontSize: 13 }}>This updates the customer record used by {linkedBookings} booking{linkedBookings === 1 ? '' : 's'}, including this booking.</p>
             {field('PartyName', 'Customer name *', 100)}{field('CNIC', 'CNIC', 50)}{field('NTNNO', 'NTN', 50)}
-            <CustomerIdentityWarnings cnic={form.CNIC} ntn={form.NTNNO} excludeId={original.PartyID} />
             {field('PhoneOne', 'Phone', 50)}
             <Field label="Address"><textarea value={form.AddressOne || ''} maxLength={4000} rows={3} style={inputStyle}
                 onChange={event => setForm(value => ({ ...value, AddressOne: event.target.value }))} /></Field>

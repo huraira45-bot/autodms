@@ -33,7 +33,6 @@ import ScanDocumentsButton from './ScanDocumentsButton';
 import BookingDeliveryMonthModal from './BookingDeliveryMonthModal';
 import BookingDateModal from './BookingDateModal';
 import EditSalesCustomerModal from './EditSalesCustomerModal';
-import { CustomerIdentityWarningList } from './CustomerIdentityWarnings';
 import { formatDeliveryMonth } from '../../utils/deliveryMonth';
 import { masterAmountDue } from '../../utils/salesMasterAmount';
 import { ErpControlPanel } from '../../components/erp';
@@ -87,7 +86,6 @@ export default function BookingDetail() {
     const [showPayMaster, setShowPayMaster] = useState(false);
     const [showChangeCustomer, setShowChangeCustomer] = useState(false);
     const [showEditCustomer, setShowEditCustomer] = useState(false);
-    const [customerWarnings, setCustomerWarnings] = useState([]);
     const [showSwapVehicle, setShowSwapVehicle] = useState(false);
     const [showMasterInvoice, setShowMasterInvoice] = useState(false);
     const [showMasterInvoiceUpload, setShowMasterInvoiceUpload] = useState(false);
@@ -332,7 +330,6 @@ export default function BookingDetail() {
             </div>}
 
             {msg && <FlashMsg msg={msg} />}
-            <CustomerIdentityWarningList warnings={customerWarnings} />
 
             {notInGL.length > 0 && (
                 <div style={{ padding: '11px 14px', borderRadius: 6, marginBottom: 12, fontSize: '0.84rem',
@@ -933,7 +930,7 @@ export default function BookingDetail() {
             )}
 
             {showEditCustomer && <EditSalesCustomerModal bookingId={id} onClose={() => setShowEditCustomer(false)}
-                onDone={result => { setShowEditCustomer(false); setCustomerWarnings(result.warnings || []); flash('ok', result.message); load(); }} />}
+                onDone={result => { setShowEditCustomer(false); flash('ok', result.message); load(); }} />}
             {showChangeCustomer && (
                 <ChangeCustomerModal
                     booking={data}

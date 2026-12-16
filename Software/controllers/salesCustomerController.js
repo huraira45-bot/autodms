@@ -1,5 +1,5 @@
 const { sql, getPool } = require('../config/db');
-const { normaliseCNIC, normaliseNTN, identityWarnings } = require('../services/salesCustomerIdentityService');
+const { normaliseCNIC, normaliseNTN } = require('../services/salesCustomerIdentityService');
 const fields = ['PartyName', 'CNIC', 'NTNNO', 'PhoneOne', 'AddressOne'];
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
 const snapshot = row => Object.fromEntries(['PartyID', ...fields].map(key => [key, row[key] ?? null]));
@@ -18,14 +18,8 @@ async function customer(request, id, lock = false) {
     if (!result.recordset[0]) fail('Booking or customer not found.', 404);
     return result.recordset[0];
 }
-exports.warnings = async (req, res) => {
-    try {
-        const id = req.query.excludeId == null ? null : Number(req.query.excludeId);
-        if (id !== null && (!Number.isSafeInteger(id) || id <= 0)) fail('Invalid customer ID.');
-        const pool = await getPool();
-        res.json({ warnings: await identityWarnings(pool.request(), { CNIC: req.query.CNIC, NTNNO: req.query.NTNNO, excludeId: id }) });
-    } catch (error) { res.status(error.status || 500).json({ error: error.message }); }
-};
+// Compatibility for older booking clients: duplicate identities are allowed without warnings.
+exports.warnings = (_req, res) => res.json({ warnings: [] });
 exports.get = async (req, res) => {
     try {
         if (!isCustomerAdmin(req.user)) fail('Sales customer editing requires an admin.', 403);
@@ -52,7 +46,7 @@ exports.update = async (req, res) => {
         const pool = await getPool(); tx = new sql.Transaction(pool); await tx.begin();
         const row = await customer(new sql.Request(tx), id, true), before = snapshot(row);
         if (Object.keys(before).some(key => before[key] !== (body.Expected[key] ?? null))) fail('The customer details or booking customer changed. Reload before saving.', 409);
-        const warnings = await identityWarnings(new sql.Request(tx), { ...next, excludeId: row.PartyID });
+        const warnings = [];
         if (fields.every(key => before[key] === next[key])) {
             await tx.rollback(); tx = null;
             return res.json({ message: 'No customer details changed.', customer: before, warnings });

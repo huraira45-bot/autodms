@@ -12,7 +12,7 @@
  * UI groups them by L3 parent so picking is fast.
  */
 const { sql, getPool } = require('../config/db');
-const { normaliseCNIC, normaliseNTN, identityWarnings } = require('../services/salesCustomerIdentityService');
+const { normaliseCNIC, normaliseNTN } = require('../services/salesCustomerIdentityService');
 
 const PICKABLE_PARENT_PREFIXES = ['102', '201'];   // Current Assets + Current Liabilities
 
@@ -432,10 +432,10 @@ async function createParty(req, res, salesCustomer) {
         const ntn  = normaliseNTN(b.NTNNO);
 
         const pool = await getPool();
-        const warnings = salesCustomer ? await identityWarnings(pool.request(), { CNIC: cnic, NTNNO: ntn }) : [];
+        const warnings = [];
+        const repeatedIdentityAllowed = ['Customer', 'Both'].includes(PartyType);
 
-        // Booking customer creation warns on repeated identities. Keep the
-        // existing phone guard, and the strict identity checks on the general party API.
+        // Customer CNIC/NTN values may repeat. Other party types retain their identity policy.
         const dup = await pool.request()
             .input('ph',   sql.VarChar(50), b.PhoneOne || null)
             .input('cnic', sql.VarChar(50), cnic)
@@ -449,7 +449,7 @@ async function createParty(req, res, salesCustomer) {
                     END AS Conflict, PartyName
                 FROM gen_PartiesInfo
                 WHERE (PhoneOne = @ph AND @ph IS NOT NULL)
-                   ${salesCustomer ? '' : 'OR (CNIC = @cnic AND @cnic IS NOT NULL) OR (NTNNO = @ntn AND @ntn IS NOT NULL)'}`);
+                   ${repeatedIdentityAllowed ? '' : 'OR (CNIC = @cnic AND @cnic IS NOT NULL) OR (NTNNO = @ntn AND @ntn IS NOT NULL)'}`);
         if (dup.recordset.length) {
             const d = dup.recordset[0];
             return res.status(409).json({ error: `${d.Conflict.toUpperCase()} already used by "${d.PartyName}".` });
@@ -545,7 +545,8 @@ exports.updateParty = async (req, res) => {
         // A party keeps its own account on edit, so exclude itself from the check.
         const control = await validatePartyGLID(pool, b.PartyGLID, id);
 
-        // Duplicate checks against OTHER parties
+        const repeatedIdentityAllowed = ['Customer', 'Both'].includes(PartyType);
+        // Phone ownership remains checked; customer CNIC/NTN values may repeat.
         const dup = await pool.request()
             .input('id',   sql.Int,         id)
             .input('ph',   sql.VarChar(50), b.PhoneOne || null)
@@ -561,8 +562,7 @@ exports.updateParty = async (req, res) => {
                 FROM gen_PartiesInfo
                 WHERE PartyID <> @id
                   AND ((PhoneOne = @ph AND @ph IS NOT NULL)
-                    OR (CNIC     = @cnic AND @cnic IS NOT NULL)
-                    OR (NTNNO    = @ntn  AND @ntn  IS NOT NULL))`);
+                    ${repeatedIdentityAllowed ? '' : 'OR (CNIC = @cnic AND @cnic IS NOT NULL) OR (NTNNO = @ntn AND @ntn IS NOT NULL)'})`);
         if (dup.recordset.length) {
             const d = dup.recordset[0];
             return res.status(409).json({ error: `${d.Conflict.toUpperCase()} already used by "${d.PartyName}".` });

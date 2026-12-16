@@ -45,14 +45,14 @@ test('identity checks include both matches, normalize legacy punctuation and exc
     expect(tx.query.mock.calls[0][1]).toEqual({ identityCnic: '3520212345671', identityNtn: '12345678', identityExclude: 20 });
     expect(tx.query.mock.calls[0][0]).toContain('REPLACE(REPLACE(p.CNIC');
 });
-test('sales customer creation succeeds with duplicate CNIC/NTN and returns warnings', async () => {
+test('sales customer creation succeeds with duplicate CNIC/NTN without identity checks', async () => {
     const { tx } = fixture({ warnings: [{ PartyID: 21, PartyName: 'Existing', CNICMatch: true, NTNMatch: true }] }), res = response();
     await parties.createSalesCustomer({ body: { PartyName: 'New customer', PartyGLID: 55, CNIC: '3520212345671', NTNNO: '12345678' } }, res);
-    expect(res.code).toBe(201); expect(res.body.warnings).toHaveLength(1); expect(res.body.PartyID).toBe(30);
+    expect(res.code).toBe(201); expect(res.body.warnings).toHaveLength(0); expect(res.body.PartyID).toBe(30);
     const dup = tx.query.mock.calls.find(([q]) => q.includes('AS Conflict'))[0]; expect(dup).not.toContain('OR (CNIC');
 });
-test('general party create retains its duplicate guard; a body flag cannot bypass it', async () => {
-    fixture(); const res = response(); await parties.createParty({ body: { PartyName: 'Customer', PartyGLID: 55, CNIC: '3520212345671', allowDuplicateIdentity: true } }, res);
+test('supplier create retains its identity guard; a body flag cannot bypass it', async () => {
+    fixture(); const res = response(); await parties.createParty({ body: { PartyName: 'Supplier', PartyType: 'Supplier', PartyGLID: 55, CNIC: '3520212345671', allowDuplicateIdentity: true } }, res);
     expect(res.code).toBe(409);
 });
 test('sales creation retains phone and account ownership checks', async () => {
@@ -63,7 +63,7 @@ test('sales creation retains phone and account ownership checks', async () => {
 });
 test('admin edits a closed booking customer with a duplicate identity, actual stored audit, and no financial changes', async () => {
     const { tx, row } = fixture({ warnings: [{ PartyID: 21, PartyName: 'Existing', CNICMatch: true, NTNMatch: true }] }), res = response();
-    await controller.update(edit(), res); expect(res.code).toBe(200); expect(tx.commit).toHaveBeenCalled(); expect(res.body.warnings).toHaveLength(1);
+    await controller.update(edit(), res); expect(res.code).toBe(200); expect(tx.commit).toHaveBeenCalled(); expect(res.body.warnings).toHaveLength(0);
     expect(row().CNIC).toBe('35202-1234567-1'); expect(row().NTNNO).toBe('12345678'); expect(row().Status).toBe('Closed');
     const audit = tx.query.mock.calls.find(([q]) => q.includes('INSERT INTO dms_SalesAuditLog'));
     expect(JSON.parse(audit[1].old)).toEqual(expected()); expect(JSON.parse(audit[1].next).PartyName).toBe('Corrected customer'); expect(audit[1].uid).toBe(1);
@@ -106,4 +106,13 @@ test('creating booking customers retains the existing customer-insert permission
     const guard = router.stack.find(l => l.route?.path === '/customers' && l.route.methods.post).route.stack[0].handle;
     const next = jest.fn(); guard({ user: { groupId: 2, permissions: ['crm_parties:insert'] } }, response(), next); expect(next).toHaveBeenCalledTimes(1);
     const res = response(); guard({ user: { groupId: 2, permissions: ['sales_executive'] } }, res, jest.fn()); expect(res.code).toBe(403);
+});
+
+test.each(['Customer','Both'])('general %s creation permits shared CNIC and NTN',async PartyType=>{
+ const {tx}=fixture();const res=response();await parties.createParty({body:{PartyName:'Another customer',PartyType,PartyGLID:55,CNIC:'3520212345671',NTNNO:'12345678'}},res);
+ expect(res.code).toBe(201);expect(res.body.warnings).toEqual([]);expect(tx.query.mock.calls.some(([q])=>q.includes('ids.CNIC'))).toBe(false);
+ const guard=tx.query.mock.calls.find(([q])=>q.includes('AS Conflict'))[0];expect(guard).not.toContain('OR (CNIC');expect(guard).not.toContain('OR (NTNNO');
+});
+test('older booking clients receive no duplicate identity warnings without a database query',()=>{
+ const res=response();controller.warnings({query:{CNIC:'3520212345671',NTNNO:'12345678'}},res);expect(res.body).toEqual({warnings:[]});expect(getPool).not.toHaveBeenCalled();
 });
