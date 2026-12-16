@@ -138,6 +138,7 @@ export const NAV_ITEMS = [
     // (lines ~704-773) exactly, so the hub tile and the sidebar link never
     // disagree about who can see a given screen.
     { id: 's-month-locks', moduleGroup: 'sales', label: 'Booking Month Locks', path: '/sales/booking-month-locks', icon: ShieldCheck, permission: 'admin:booking_month_locks', description: 'Admin locks and unlocks booking months, with change history.', keywords: 'booking month lock unlock close period' },
+    { id: 's-tracker-installations', salesForm: 'sales_form_tracker_installations', moduleGroup: 'sales', label: 'Tracker Installation', path: '/sales/tracker-installations', icon: Receipt, anyPermissions: ['sales_admin_settings','sales_master_settlement'], description: 'Record tracker company, installer, installation date and mobile for a booking.' },
     { id: 's-booking-services', salesForm: 'sales_form_booking_services', moduleGroup: 'sales', label: 'Insurance / Tracker / Registration', path: '/sales/booking-services', icon: Receipt, anyPermissions: ['sales_executive', 'sales_admin_settings'] },
     { id: 's-service-vendors', salesForm: 'sales_form_service_vendors', moduleGroup: 'sales', label: 'Service Vendors', path: '/sales/service-vendors', icon: Receipt, anyPermissions: ['sales_admin_settings', 'sales_admin_settings'] },
     { id: 's-service-bills', salesForm: 'sales_form_service_bills', moduleGroup: 'sales', label: 'Service Vendor Bills & Settlement', path: '/sales/service-bills', icon: Receipt, anyPermissions: ['sales_master_settlement', 'sales_admin_settings'] },

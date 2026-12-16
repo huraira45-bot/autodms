@@ -191,3 +191,8 @@ test('settled rows are excluded from both pending filters while unconfirmed rows
  const unsettled={...base,BookingID:2,AmountPaidToDate:0,MasterLedgerRemitted:0};
  expect((await report([confirmed,unsettled],{customerPayment:'remaining',masterPayment:'remaining'})).rows.map(r=>r.BookingID)).toEqual([2]);
 });
+
+test('service and installation details are independent of the vehicle payment position',async()=>{
+ const {rows}=await report([{...base,InsuranceDone:1,RegistrationDone:0,TrackerDone:1,TrackerInstalled:1,TrackerCompany:'Company',TrackerInstallerName:'Installer',TrackerInstalledOn:new Date('2026-12-01T00:00:00Z'),TrackerMobileNumber:'03001234567',TrackerInstallationVersion:2}]);
+ expect(rows[0]).toMatchObject({InsuranceDone:true,RegistrationDone:false,TrackerDone:true,TrackerInstalled:true,TrackerCompany:'Company',TrackerInstalledOn:'2026-12-01',TrackerInstallationVersion:2,CustomerPaymentStatus:'complete',MasterPaymentStatus:'complete'});
+});

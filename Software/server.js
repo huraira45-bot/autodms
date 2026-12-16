@@ -161,6 +161,7 @@ app.use('/api/crd', require('./routes/crdRoutes'));
 app.use('/api/cro', require('./routes/croRoutes'));
 app.use('/api/sales', require('./routes/salesRoutes'));
 app.use('/api/booking-services', require('./routes/bookingServiceRoutes'));
+app.use('/api/tracker-installations', require('./routes/trackerInstallationRoutes'));
 app.use('/api/chat', require('./routes/chatRoutes'));
 app.use('/api/charity', require('./routes/charityRoutes'));
 app.use('/api/fixed-assets', require('./routes/fixedAssetRoutes'));

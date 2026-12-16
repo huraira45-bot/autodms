@@ -404,6 +404,31 @@
           "sales_admin_settings"
         ]
       }
+    },
+    {
+      "id": "tracker_installations",
+      "key": "sales_form_tracker_installations",
+      "label": "Tracker Installation",
+      "nav": "s-tracker-installations",
+      "path": "/sales/tracker-installations",
+      "legacy": {
+        "view": [
+          "sales_admin_settings",
+          "sales_master_settlement"
+        ],
+        "insert": [
+          "sales_admin_settings",
+          "sales_master_settlement"
+        ],
+        "edit": [
+          "sales_admin_settings",
+          "sales_master_settlement"
+        ],
+        "delete": [
+          "sales_admin_settings",
+          "sales_master_settlement"
+        ]
+      }
     }
   ],
   "reports": [

@@ -81,6 +81,10 @@ exports.report = async (req, res) => {
                 VehicleModelID: row.VehicleModelID, VehicleVariantID: row.VehicleVariantID, SalespersonID: row.SalespersonID,
                 CustomerName: row.CustomerName, Phone: row.Phone, ModelName: row.ModelName, VariantName: row.VariantName,
                 ChasisNo: row.ChasisNo, SalespersonName: row.SalespersonName,
+                InsuranceDone: !!row.InsuranceDone, RegistrationDone: !!row.RegistrationDone, TrackerDone: !!row.TrackerDone,
+                TrackerInstalled: !!row.TrackerInstalled, TrackerCompany: row.TrackerCompany || '', TrackerInstallerName: row.TrackerInstallerName || '',
+                TrackerInstalledOn: row.TrackerInstalledOn?.toISOString().slice(0,10) || null, TrackerMobileNumber: row.TrackerMobileNumber || '',
+                TrackerInstallationVersion: row.TrackerInstallationVersion || 0,
                 VehiclePrice: customer.due, VehiclePaid: customer.paid, CustomerRemaining: customer.remaining,
                 CustomerOverpaid: customer.overpaid, CustomerPaymentStatus: customer.status,
                 MasterDue: master.due, MasterPaid: master.paid, MasterRemaining: master.remaining,
@@ -102,6 +106,7 @@ exports.report = async (req, res) => {
         res.json({ rows, totals, generatedAt: new Date().toISOString(),
             basis: 'Current vehicle payments; premium and cancelled bookings excluded. Master includes posted remittances net of reversals, linked historical payments and historical approvals and explicit owner-confirmed historical settlements; delivery settlements excluded. Recorded receipts and ledger remittances remain separate from settlement confirmations.' });
     } catch (error) {
+        if (error.number === 208 && /dms_BookingTrackerInstallations/.test(error.message)) return res.status(503).json({error:'Apply migration 187_booking_tracker_installations.sql to load this report.'});
         if (error.code === 'SYSTEM_ACCOUNT_NOT_CONFIGURED') return res.status(409).json({ error: error.message });
         console.error('bookingPaymentReport:', error);
         res.status(500).json({ error: error.message });

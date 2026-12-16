@@ -175,6 +175,7 @@ import VehicleModelsAdmin   from './pages/sales/VehicleModelsAdmin';
 import SalesExecutives from './pages/sales/SalesExecutives';
 import ServiceVendors from './pages/sales/ServiceVendors';
 import BookingServices from './pages/sales/BookingServices';
+import TrackerInstallation from './pages/sales/TrackerInstallation';
 import BookingServiceReport from './pages/reports/BookingServiceReport';
 import BookingMonthLocks from './pages/sales/BookingMonthLocks';
 import VehicleVariantsAdmin from './pages/sales/VehicleVariantsAdmin';
@@ -1399,6 +1400,7 @@ function AppShell() {
                         <ProtectedRoute><CampaignsAdmin /></ProtectedRoute>
                     } />
                     <Route path="/sales/booking-month-locks" element={<ProtectedRoute><BookingMonthLocks /></ProtectedRoute>} />
+                    <Route path="/sales/tracker-installations" element={<ProtectedRoute><TrackerInstallation /></ProtectedRoute>} />
                     <Route path="/sales/service-vendors" element={<ProtectedRoute><ServiceVendors /></ProtectedRoute>} />
                     <Route path="/sales/booking-services" element={<ProtectedRoute><BookingServices /></ProtectedRoute>} />
                     <Route path="/sales/service-bills" element={<ProtectedRoute><BookingServices billing /></ProtectedRoute>} />

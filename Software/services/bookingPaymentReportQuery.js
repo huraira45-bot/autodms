@@ -32,16 +32,34 @@ function bookingPaymentReportQuery(conditions) {
         OPTION (MAXDOP 1);
 
         WITH ${masterMovementCtes()}
-        SELECT report.*,ISNULL(paid.MasterLedgerRemitted,0) AS MasterLedgerRemitted
+        SELECT report.*,ISNULL(paid.MasterLedgerRemitted,0) AS MasterLedgerRemitted,
+            ISNULL(services.InsuranceDone,0) InsuranceDone,ISNULL(services.RegistrationDone,0) RegistrationDone,ISNULL(services.TrackerDone,0) TrackerDone,
+            CAST(CASE WHEN tracker.BookingID IS NOT NULL AND tracker.IsDeleted=0 THEN 1 ELSE 0 END AS bit) TrackerInstalled,
+            CASE WHEN tracker.IsDeleted=0 THEN tracker.TrackerCompany END TrackerCompany,CASE WHEN tracker.IsDeleted=0 THEN tracker.InstallerName END TrackerInstallerName,
+            CASE WHEN tracker.IsDeleted=0 THEN tracker.InstalledOn END TrackerInstalledOn,CASE WHEN tracker.IsDeleted=0 THEN tracker.MobileNumber END TrackerMobileNumber,
+            ISNULL(tracker.Version,0) TrackerInstallationVersion
         FROM #BookingPaymentRows report
         LEFT JOIN (SELECT BookingID,SUM(Amount) AS MasterLedgerRemitted FROM MasterMovements GROUP BY BookingID) paid
             ON paid.BookingID=report.BookingID
+        ${bookingServiceStatusJoins()}
         ORDER BY report.BookingDate DESC,report.BookingID DESC
         OPTION (MAXDOP 1);
 
         DROP TABLE #BookingPaymentOrders;
         DROP TABLE #BookingPaymentRows;`;
 }
+function bookingServiceStatusJoins() { return `        LEFT JOIN (
+            SELECT s.BookingID,MAX(CASE WHEN s.ServiceType='Insurance' THEN 1 ELSE 0 END) InsuranceDone,
+                MAX(CASE WHEN s.ServiceType='Registration' THEN 1 ELSE 0 END) RegistrationDone,
+                MAX(CASE WHEN s.ServiceType='Tracker' THEN 1 ELSE 0 END) TrackerDone
+            FROM dms_BookingServices s JOIN #BookingPaymentRows scope ON scope.BookingID=s.BookingID
+            JOIN data_FinanceVoucherInfo receipt ON receipt.VoucherID=s.ReceiptVoucherID
+                AND receipt.Status='Posted' AND receipt.ReversesVoucherID IS NULL
+                AND receipt.SourceDocType='BOOKING_SERVICE_RECEIPT' AND receipt.SourceDocID=s.ServiceID
+            GROUP BY s.BookingID
+        ) services ON services.BookingID=report.BookingID
+        LEFT JOIN dms_BookingTrackerInstallations tracker ON tracker.BookingID=report.BookingID
+`; }
 function masterMovementCtes(scope = '#BookingPaymentRows', orders = '#BookingPaymentOrders', { excludeDelivery = true } = {}) {
     return `        MasterLines AS (
             SELECT d.BookingID,d.Debit,d.Credit,v.SourceDocType,v.SourceDocID,
@@ -94,4 +112,4 @@ function bookingAccountReconciliationQuery() {
         DROP TABLE #BookingReconciliationOrders;
         DROP TABLE #BookingReconciliationRows;`;
 }
-module.exports = { bookingPaymentReportQuery, masterMovementCtes, bookingAccountReconciliationQuery };
+module.exports = { bookingServiceStatusJoins, bookingPaymentReportQuery, masterMovementCtes, bookingAccountReconciliationQuery };
