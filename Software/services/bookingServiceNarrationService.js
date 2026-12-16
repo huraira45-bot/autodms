@@ -13,16 +13,17 @@ const clean = (value) =>
 function serviceNarration(service, kind, context) {
   if (!context?.BookingNo)
     throw new Error('Booking reference is missing for this service voucher.');
-  return `${service.ServiceType} ${kind.toLowerCase()} / Customer: ${clean(context.CustomerName) || 'not recorded'} / Chassis: ${clean(context.ChasisNo) || 'not allocated'} / Booking: ${clean(context.BookingNo)} / Service #${service.ServiceID}`;
+  return `${service.ServiceType} ${kind.toLowerCase()} / Customer: ${clean(context.CustomerName) || 'not recorded'} / Variant: ${clean(context.VariantName) || 'not recorded'} / Chassis: ${clean(context.ChasisNo) || 'not allocated'} / Booking: ${clean(context.BookingNo)} / Service #${service.ServiceID}`;
 }
 async function loadServiceNarration(tx, service, kind) {
   const context = (
     await new sql.Request(tx)
       .input('id', sql.Int, service.BookingID)
       .input('party', sql.Int, service.PartyID || null).query(`
-   SELECT b.BookingNo,COALESCE(NULLIF(b.HistoricalCustomerName,''),p.PartyName) CustomerName,veh.ChasisNo
+   SELECT b.BookingNo,COALESCE(NULLIF(b.HistoricalCustomerName,''),p.PartyName) CustomerName,veh.ChasisNo,variant.VariantName
    FROM dms_SalesBookings b LEFT JOIN gen_PartiesInfo p ON p.PartyID=COALESCE(@party,b.PartyID)
-   LEFT JOIN dms_Vehicle veh ON veh.VehicleID=b.AllocatedVehicleID WHERE b.BookingID=@id`)
+   LEFT JOIN dms_Vehicle veh ON veh.VehicleID=b.AllocatedVehicleID
+   LEFT JOIN dms_VehicleVariant variant ON variant.VariantID=b.VehicleVariantID WHERE b.BookingID=@id`)
   ).recordset[0];
   return serviceNarration(service, kind, context);
 }

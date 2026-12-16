@@ -152,10 +152,12 @@ describe('service voucher narration', () => {
         CustomerName: 'MOHSIN KHURSHID A/C UBL',
         ChasisNo: 'NKMAAB3R3T1005899',
         BookingNo: 'BK-2026-0532',
+        VariantName: 'KARVAN POWER PLUS 1.2L (UG)',
       });
       expect(n).toContain('MOHSIN KHURSHID A/C UBL');
       expect(n).toContain('NKMAAB3R3T1005899');
       expect(n).toContain('BK-2026-0532');
+      expect(n).toContain('Variant: KARVAN POWER PLUS 1.2L (UG)');
     },
   );
   test('identifies unallocated chassis while allowing early service sales', () =>

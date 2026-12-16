@@ -26,4 +26,4 @@ Three separately permissioned reports in Sale Module Reports: Service Vendor Rep
 
 Migration: 186_booking_services.sql. No accounts are preselected and no existing booking or voucher data is reconciled by deployment.
 
-Service voucher header and line narrations include customer name, allocated chassis (or "not allocated"), full BK booking number and service reference. An audited narration-only repair script is available: `node scripts/refresh-booking-service-narrations.js --voucher BRV-3605 --drafts` previews; add `--commit --report <new-json-path>` to save before/after records and commit. Amounts, accounts, posting dates and statuses are checked unchanged.
+Service voucher header and line narrations include customer name, vehicle variant, allocated chassis (or "not allocated"), full BK booking number and service reference. An audited narration-only repair script is available: `node scripts/refresh-booking-service-narrations.js --voucher BRV-3605 --drafts` previews; add `--commit --report <new-json-path>` to save before/after records and commit. Amounts, accounts, posting dates and statuses are checked unchanged.
