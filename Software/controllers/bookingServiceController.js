@@ -6,14 +6,12 @@ const { activeEmployeeSql } = require('../services/salesExecutiveService');
 const { UPLOAD_DIR } = require('../middleware/salesUpload');
 function error(res, e) {
   console.error('Booking services:', e.message);
-  return res
-    .status(e.number === 208 ? 503 : e.status || 400)
-    .json({
-      error:
-        e.number === 208
-          ? 'Apply migration 186_booking_services.sql before using booking services.'
-          : e.message,
-    });
+  return res.status(e.number === 208 ? 503 : e.status || 400).json({
+    error:
+      e.number === 208
+        ? 'Apply migration 186_booking_services.sql before using booking services.'
+        : e.message,
+  });
 }
 const run = (fn) => async (req, res) => {
   try {
@@ -69,7 +67,7 @@ exports.bookings = run(async (req, res) => {
     .input('id', sql.Int, req.query.id ? S.id(req.query.id) : null).query(`
  SELECT TOP 60 b.BookingID,b.BookingNo,b.DMSBookingNumber,COALESCE(NULLIF(b.HistoricalCustomerName,''),p.PartyName) AS CustomerName
  FROM dms_SalesBookings b LEFT JOIN gen_PartiesInfo p ON p.PartyID=b.PartyID
- WHERE b.GatePassIssuedAt IS NOT NULL AND b.Status<>'Cancelled' AND
+ WHERE b.Status<>'Cancelled' AND
  ((@id IS NOT NULL AND b.BookingID=@id) OR (@id IS NULL AND (b.BookingNo LIKE @q OR b.DMSBookingNumber LIKE @q OR p.PartyName LIKE @q OR b.HistoricalCustomerName LIKE @q)))
  ORDER BY b.BookingID DESC`);
   res.json(r.recordset);

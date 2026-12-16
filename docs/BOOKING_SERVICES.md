@@ -2,7 +2,7 @@
 
 Create service vendors under Vehicle Sales > Service Vendors. No vendor account is selected. Vendors may cover one service or all three; deactivate vendors to preserve history.
 
-After gate-pass issuance, the booking has Insurance, Tracker and Registration buttons. A service sale requires an enabled salesperson, receipt date, amount, receiving bank, reference and payment proof. Upload a file or use the existing scanner. Customer must have a linked accounting account; plain-name historical bookings need a customer/account link before financial service sales.
+At any stage of a non-cancelled booking, Insurance, Tracker and Registration buttons are available. Gate-pass issuance is not required. A service sale requires an active vendor for the selected service, an enabled salesperson, receipt date, amount, receiving bank, reference and payment proof. Upload a file or use the existing scanner. Customer must have a linked accounting account; plain-name historical bookings need a customer/account link before financial service sales.
 
 Receipt creates a **Draft BRV**: debit receiving bank; credit the booking customer. Vehicle payments, vehicle booking totals and Master remittances are not changed.
 

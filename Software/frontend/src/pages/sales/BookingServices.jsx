@@ -87,6 +87,7 @@ export default function BookingServices({ billing = false }) {
     RequestID: uuid(),
     BookingID: params.get('bookingId') || '',
     ServiceType: params.get('service') || 'Insurance',
+    VendorID: '',
     SalespersonID: '',
     SaleDate: today(),
     AmountReceived: '',
@@ -122,7 +123,8 @@ export default function BookingServices({ billing = false }) {
         .then((r) => setBookingOptions(r.data))
         .catch((e) => setError(e.response?.data?.error || e.message));
   }, [billing, params, canInsert]); // permissions are enforced by the endpoint
-  const change = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const change = (key, value) =>
+    setForm((f) => ({ ...f, [key]: value, ...(key === 'ServiceType' ? { VendorID: '' } : {}) }));
   async function downloadProof(serviceId, kind) {
     try {
       const response = await axios.get(
@@ -177,7 +179,7 @@ export default function BookingServices({ billing = false }) {
         <p>
           {billing
             ? 'Record the vendor bill, then create Draft BPV and settlement JV. Accounts finalizes BRV, BPV, then JV. Only positive surplus is split 50/50.'
-            : 'Sell a service after issuing the booking gate pass. Payment proof, receiving bank and salesperson are required.'}
+            : 'Sell Insurance, Tracker or Registration at any booking stage. Select a vendor, salesperson and receiving bank, and attach payment proof.'}
         </p>
       </header>
       {error && (
@@ -190,7 +192,7 @@ export default function BookingServices({ billing = false }) {
         <>
           <form className="card service-card service-search-bar" onSubmit={find}>
             <label className="service-field">
-              Find delivered booking
+              Find booking
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -224,6 +226,27 @@ export default function BookingServices({ billing = false }) {
                     {['Insurance', 'Tracker', 'Registration'].map((x) => (
                       <option key={x}>{x}</option>
                     ))}
+                  </select>
+                </label>
+                <label className="service-field">
+                  Vendor
+                  <select
+                    required
+                    value={form.VendorID}
+                    onChange={(e) => change('VendorID', e.target.value)}
+                  >
+                    <option value="">Select vendor</option>
+                    {options.vendors
+                      .filter(
+                        (v) =>
+                          v.IsActive &&
+                          (v.ServiceType === 'All' || v.ServiceType === form.ServiceType),
+                      )
+                      .map((v) => (
+                        <option key={v.VendorID} value={v.VendorID}>
+                          {v.VendorName}
+                        </option>
+                      ))}
                   </select>
                 </label>
                 <label className="service-field">
@@ -295,7 +318,14 @@ export default function BookingServices({ billing = false }) {
             <div className="service-actions">
               <button
                 className="erp-btn erp-btn-primary"
-                disabled={busy || scanBusy || !proof || !form.BookingID || !form.SalespersonID}
+                disabled={
+                  busy ||
+                  scanBusy ||
+                  !proof ||
+                  !form.BookingID ||
+                  !form.SalespersonID ||
+                  !form.VendorID
+                }
               >
                 Save service & create Draft BRV
               </button>

@@ -66,3 +66,51 @@ describe('booking service API access boundaries', () => {
     ).toHaveBeenCalledWith(403);
   });
 });
+
+describe('services before delivery and vendor selection', () => {
+  test.each(['Draft', 'PendingPayment', 'Allocated', 'GatePassIssued', 'Closed'])(
+    'allows %s bookings regardless of gate pass',
+    (Status) => {
+      const booking = { Status, PartyGLID: 123, GatePassIssuedAt: null };
+      expect(S.validateBooking(booking)).toBe(booking);
+    },
+  );
+  test('rejects cancelled bookings and missing customer accounts', () => {
+    expect(() => S.validateBooking({ Status: 'Cancelled', PartyGLID: 123 })).toThrow(/cancelled/);
+    expect(() => S.validateBooking({ Status: 'Draft' })).toThrow(/account/);
+  });
+  test('requires a vendor before writing a service sale', async () => {
+    await expect(
+      S.createSale({}, { ServiceType: 'Insurance' }, { filename: 'proof.pdf' }, {}),
+    ).rejects.toThrow(/Vendor/);
+  });
+});
+
+describe('vendor matches the service being sold', () => {
+  const { sql } = require('../config/db');
+  let Request;
+  beforeEach(() => {
+    Request = sql.Request;
+  });
+  afterEach(() => {
+    sql.Request = Request;
+  });
+  function result(row) {
+    sql.Request = jest.fn(() => ({
+      input: jest.fn().mockReturnThis(),
+      query: jest.fn().mockResolvedValue({ recordset: row ? [row] : [] }),
+    }));
+  }
+  test('accepts a matching or universal active vendor', async () => {
+    result({ ServiceType: 'Insurance' });
+    await expect(S.requireVendor({}, 1, 'Insurance')).resolves.toBe(1);
+    result({ ServiceType: 'All' });
+    await expect(S.requireVendor({}, 2, 'Tracker')).resolves.toBe(2);
+  });
+  test('rejects a vendor for another service and inactive/missing vendors', async () => {
+    result({ ServiceType: 'Registration' });
+    await expect(S.requireVendor({}, 1, 'Tracker')).rejects.toThrow(/active vendor/);
+    result(null);
+    await expect(S.requireVendor({}, 1, 'Tracker')).rejects.toThrow(/active vendor/);
+  });
+});

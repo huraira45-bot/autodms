@@ -120,16 +120,32 @@ async function booking(tx, value) {
       .query(`SELECT b.BookingID,b.BookingNo,b.Status,b.GatePassIssuedAt,b.PartyID,p.PartyGLID
  FROM dms_SalesBookings b WITH(UPDLOCK,HOLDLOCK) LEFT JOIN gen_PartiesInfo p ON p.PartyID=b.PartyID WHERE b.BookingID=@id`)
   ).recordset[0];
+  return validateBooking(r);
+}
+function validateBooking(r) {
   if (!r) fail('Booking not found.', 404);
-  if (!r.GatePassIssuedAt || r.Status === 'Cancelled')
-    fail('These services can only be sold after the booking gate pass is issued.');
+  if (r.Status === 'Cancelled') fail('Services cannot be sold against a cancelled booking.');
   if (!r.PartyGLID)
     fail('Link the booking customer to an accounting account before recording a service receipt.');
   return r;
 }
+async function requireVendor(tx, value, serviceType) {
+  const vendorId = id(value, 'Vendor');
+  const vendor = (
+    await new sql.Request(tx)
+      .input('id', sql.Int, vendorId)
+      .query(
+        'SELECT ServiceType FROM dms_ServiceVendors WITH(HOLDLOCK) WHERE VendorID=@id AND IsActive=1',
+      )
+  ).recordset[0];
+  if (!vendor || (vendor.ServiceType !== 'All' && vendor.ServiceType !== serviceType))
+    fail('Choose an active vendor for this service.');
+  return vendorId;
+}
 async function createSale(tx, body, proof, user) {
   if (!proof) fail('Upload customer payment proof.');
   if (!TYPES.includes(body.ServiceType)) fail('Choose Insurance, Tracker or Registration.');
+  const selectedVendorId = id(body.VendorID, 'Vendor');
   if (
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
       body.RequestID || '',
@@ -148,6 +164,7 @@ async function createSale(tx, body, proof, user) {
     if (existing.BookingID !== b.BookingID) fail('This request belongs to another booking.');
     return { ServiceID: existing.ServiceID, duplicate: true };
   }
+  const vendorId = await requireVendor(tx, selectedVendorId, body.ServiceType);
   const employee = await requireExecutive(tx, body.SalespersonID);
   const bankId = await bank(tx, body.BankID),
     amount = money(body.AmountReceived) / 100,
@@ -157,6 +174,7 @@ async function createSale(tx, body, proof, user) {
     .input('r', sql.UniqueIdentifier, body.RequestID)
     .input('b', sql.Int, b.BookingID)
     .input('type', sql.VarChar(20), body.ServiceType)
+    .input('vendor', sql.Int, vendorId)
     .input('e', sql.Int, employee.EmployeeID)
     .input('date', sql.Date, saleDate)
     .input('amount', sql.Decimal(18, 2), amount)
@@ -167,8 +185,8 @@ async function createSale(tx, body, proof, user) {
     .input('file', sql.NVarChar(255), proof.originalname)
     .input('notes', sql.NVarChar(1000), text(body.Notes, 'Notes', 1000, false))
     .input('name', sql.NVarChar(100), user?.userName || null)
-    .query(`DECLARE @out TABLE(ServiceID int); INSERT dms_BookingServices(RequestID,BookingID,ServiceType,SalespersonID,SaleDate,AmountReceived,CustomerGLCAID,ReceiptBankID,ReceiptReference,ProofPath,ProofName,Notes,CreatedByName)
- OUTPUT inserted.ServiceID INTO @out VALUES(@r,@b,@type,@e,@date,@amount,@gl,@bank,@ref,@path,@file,@notes,@name); SELECT ServiceID FROM @out;`);
+    .query(`DECLARE @out TABLE(ServiceID int); INSERT dms_BookingServices(RequestID,BookingID,ServiceType,VendorID,SalespersonID,SaleDate,AmountReceived,CustomerGLCAID,ReceiptBankID,ReceiptReference,ProofPath,ProofName,Notes,CreatedByName)
+ OUTPUT inserted.ServiceID INTO @out VALUES(@r,@b,@type,@vendor,@e,@date,@amount,@gl,@bank,@ref,@path,@file,@notes,@name); SELECT ServiceID FROM @out;`);
   const service = { ...b, ServiceID: r.recordset[0].ServiceID, ServiceType: body.ServiceType };
   const vid = await createVoucher(
     tx,
@@ -203,15 +221,7 @@ async function saveBill(tx, value, body, proof, user) {
   const vendorId = id(body.VendorID, 'Vendor'),
     billDate = date(body.BillDate, 'Bill date'),
     shares = split(s.AmountReceived, body.BillAmount);
-  const v = (
-    await new sql.Request(tx)
-      .input('id', sql.Int, vendorId)
-      .query(
-        'SELECT ServiceType FROM dms_ServiceVendors WITH(HOLDLOCK) WHERE VendorID=@id AND IsActive=1',
-      )
-  ).recordset[0];
-  if (!v || (v.ServiceType !== 'All' && v.ServiceType !== s.ServiceType))
-    fail('Choose an active vendor for this service.');
+  await requireVendor(tx, vendorId, s.ServiceType);
   await new sql.Request(tx)
     .input('id', sql.Int, s.ServiceID)
     .input('v', sql.Int, vendorId)
@@ -299,6 +309,8 @@ async function settle(tx, value, body, user) {
   return { AllocationVoucherID: jv, PaymentVoucherID: bpv };
 }
 module.exports = {
+  validateBooking,
+  requireVendor,
   TYPES,
   id,
   text,

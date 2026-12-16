@@ -477,7 +477,7 @@ export default function BookingDetail() {
                 </div>
             )}
 
-            {data.GatePassIssuedAt && data.Status !== 'Cancelled' && serviceAccess.allows('insert') && <div className="card"><strong>Customer services after delivery</strong><div style={{display:'flex',gap:10,marginTop:10,flexWrap:'wrap'}}>{['Insurance','Tracker','Registration'].map(service=><Link className="erp-btn" key={service} to={`/sales/booking-services?bookingId=${data.BookingID}&service=${service}`}>{service}</Link>)}</div></div>}
+            {data.Status !== 'Cancelled' && serviceAccess.allows('insert') && <div className="card"><strong>Insurance, Tracker & Registration</strong><div style={{display:'flex',gap:10,marginTop:10,flexWrap:'wrap'}}>{['Insurance','Tracker','Registration'].map(service=><Link className="erp-btn" key={service} to={`/sales/booking-services?bookingId=${data.BookingID}&service=${service}`}>{service}</Link>)}</div></div>}
             {/* Documents panel */}
             {data.MasterInvoiceDocumentID && <div className="card" style={{border:'1px solid #bbf7d0',background:'#f0fdf4'}}>
                 <strong>Master invoice uploaded ✓</strong>
