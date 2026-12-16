@@ -1,6 +1,7 @@
 const { sql } = require('../config/db');
 const { nextVoucherNo } = require('../utils/voucherNumbering');
-const { requireExecutive } = require('./salesExecutiveService');
+const { activeEmployeeSql } = require('./salesExecutiveService');
+const { loadServiceNarration } = require('./bookingServiceNarrationService');
 const TYPES = ['Insurance', 'Tracker', 'Registration'];
 const fail = (message, status = 400) => {
   throw Object.assign(new Error(message), { status });
@@ -72,7 +73,7 @@ async function createVoucher(tx, service, kind, voucherDate, lines, user) {
   ).recordset[0];
   if (!vt) fail(`${code} voucher type is missing.`);
   const number = await nextVoucherNo(tx, code);
-  const narration = `${service.ServiceType} ${kind.toLowerCase()} / service #${service.ServiceID} / ${service.BookingNo}`;
+  const narration = await loadServiceNarration(tx, service, kind);
   const r = await new sql.Request(tx)
     .input('date', sql.Date, voucherDate)
     .input('no', sql.NVarChar(50), number)
@@ -142,6 +143,18 @@ async function requireVendor(tx, value, serviceType) {
     fail('Choose an active vendor for this service.');
   return vendorId;
 }
+async function requireActiveEmployee(tx, value) {
+  const employeeId = id(value, 'Employee');
+  const employee = (
+    await new sql.Request(tx)
+      .input('id', sql.Int, employeeId)
+      .query(
+        `SELECT e.EmployeeID,e.EmployeeName FROM gen_EmployeeInfo e WITH(HOLDLOCK) WHERE e.EmployeeID=@id AND ${activeEmployeeSql}`,
+      )
+  ).recordset[0];
+  if (!employee) fail('Select an active employee who has not resigned.');
+  return employee;
+}
 async function createSale(tx, body, proof, user) {
   if (!proof) fail('Upload customer payment proof.');
   if (!TYPES.includes(body.ServiceType)) fail('Choose Insurance, Tracker or Registration.');
@@ -165,7 +178,7 @@ async function createSale(tx, body, proof, user) {
     return { ServiceID: existing.ServiceID, duplicate: true };
   }
   const vendorId = await requireVendor(tx, selectedVendorId, body.ServiceType);
-  const employee = await requireExecutive(tx, body.SalespersonID);
+  const employee = await requireActiveEmployee(tx, body.SalespersonID);
   const bankId = await bank(tx, body.BankID),
     amount = money(body.AmountReceived) / 100,
     saleDate = date(body.SaleDate);
@@ -309,6 +322,7 @@ async function settle(tx, value, body, user) {
   return { AllocationVoucherID: jv, PaymentVoucherID: bpv };
 }
 module.exports = {
+  requireActiveEmployee,
   validateBooking,
   requireVendor,
   TYPES,

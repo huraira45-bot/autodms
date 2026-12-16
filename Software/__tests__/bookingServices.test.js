@@ -114,3 +114,55 @@ describe('vendor matches the service being sold', () => {
     await expect(S.requireVendor({}, 1, 'Tracker')).rejects.toThrow(/active vendor/);
   });
 });
+
+describe('service employee selection', () => {
+  const { sql } = require('../config/db');
+  let original;
+  beforeEach(() => {
+    original = sql.Request;
+  });
+  afterEach(() => {
+    sql.Request = original;
+  });
+  test('accepts an active HR employee without requiring a sales roster membership', async () => {
+    const query = jest
+      .fn()
+      .mockResolvedValue({ recordset: [{ EmployeeID: 55, EmployeeName: 'Workshop Employee' }] });
+    sql.Request = jest.fn(() => ({ input: jest.fn().mockReturnThis(), query }));
+    await expect(S.requireActiveEmployee({}, 55)).resolves.toEqual({
+      EmployeeID: 55,
+      EmployeeName: 'Workshop Employee',
+    });
+    expect(query.mock.calls[0][0]).not.toMatch(/dms_SalesExecutives/);
+  });
+  test('rejects unavailable employees', async () => {
+    sql.Request = jest.fn(() => ({
+      input: jest.fn().mockReturnThis(),
+      query: jest.fn().mockResolvedValue({ recordset: [] }),
+    }));
+    await expect(S.requireActiveEmployee({}, 55)).rejects.toThrow(/active employee/);
+  });
+});
+describe('service voucher narration', () => {
+  const { serviceNarration } = require('../services/bookingServiceNarrationService');
+  test.each(['Receipt', 'Payment', 'Allocation'])(
+    '%s includes customer chassis and full booking reference',
+    (kind) => {
+      const n = serviceNarration({ ServiceType: 'Registration', ServiceID: 1 }, kind, {
+        CustomerName: 'MOHSIN KHURSHID A/C UBL',
+        ChasisNo: 'NKMAAB3R3T1005899',
+        BookingNo: 'BK-2026-0532',
+      });
+      expect(n).toContain('MOHSIN KHURSHID A/C UBL');
+      expect(n).toContain('NKMAAB3R3T1005899');
+      expect(n).toContain('BK-2026-0532');
+    },
+  );
+  test('identifies unallocated chassis while allowing early service sales', () =>
+    expect(
+      serviceNarration({ ServiceType: 'Tracker', ServiceID: 2 }, 'Receipt', {
+        CustomerName: 'Customer',
+        BookingNo: 'BK-2026-0001',
+      }),
+    ).toContain('Chassis: not allocated'));
+});

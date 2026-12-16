@@ -179,7 +179,7 @@ export default function BookingServices({ billing = false }) {
         <p>
           {billing
             ? 'Record the vendor bill, then create Draft BPV and settlement JV. Accounts finalizes BRV, BPV, then JV. Only positive surplus is split 50/50.'
-            : 'Sell Insurance, Tracker or Registration at any booking stage. Select a vendor, salesperson and receiving bank, and attach payment proof.'}
+            : 'Sell Insurance, Tracker or Registration at any booking stage. Select a vendor, employee and receiving bank, and attach payment proof.'}
         </p>
       </header>
       {error && (
@@ -250,8 +250,10 @@ export default function BookingServices({ billing = false }) {
                   </select>
                 </label>
                 <label className="service-field">
-                  Salesperson
+                  Employee / salesperson
                   <SearchableSelect
+                    placeholder="Select an employee"
+                    title="Choose employee"
                     value={form.SalespersonID}
                     onChange={(v) => change('SalespersonID', v)}
                     options={options.employees.map((r) => ({

@@ -2,7 +2,7 @@
 
 Create service vendors under Vehicle Sales > Service Vendors. No vendor account is selected. Vendors may cover one service or all three; deactivate vendors to preserve history.
 
-At any stage of a non-cancelled booking, Insurance, Tracker and Registration buttons are available. Gate-pass issuance is not required. A service sale requires an active vendor for the selected service, an enabled salesperson, receipt date, amount, receiving bank, reference and payment proof. Upload a file or use the existing scanner. Customer must have a linked accounting account; plain-name historical bookings need a customer/account link before financial service sales.
+At any stage of a non-cancelled booking, Insurance, Tracker and Registration buttons are available. Gate-pass issuance is not required. A service sale requires an active vendor for the selected service, any active employee (including employees outside the Sales Executive roster), receipt date, amount, receiving bank, reference and payment proof. Upload a file or use the existing scanner. Customer must have a linked accounting account; plain-name historical bookings need a customer/account link before financial service sales.
 
 Receipt creates a **Draft BRV**: debit receiving bank; credit the booking customer. Vehicle payments, vehicle booking totals and Master remittances are not changed.
 
@@ -25,3 +25,5 @@ Vouchers stay Draft until Accounts finalizes. SQL guards require the posting ord
 Three separately permissioned reports in Sale Module Reports: Service Vendor Report, Service Salesperson Report and Service Incentive Sheet. Each supports receipt date range, vendor, salesperson, service and booking/DMS/customer search, CSV export and A4 landscape print. Recorded receipts include drafts; posted receipts and earned incentive are separately labelled. Incentive becomes earned only when all three vouchers are Posted. Incentive sheet records entitlement; no automatic employee disbursement or salary changes occur.
 
 Migration: 186_booking_services.sql. No accounts are preselected and no existing booking or voucher data is reconciled by deployment.
+
+Service voucher header and line narrations include customer name, allocated chassis (or "not allocated"), full BK booking number and service reference. An audited narration-only repair script is available: `node scripts/refresh-booking-service-narrations.js --voucher BRV-3605 --drafts` previews; add `--commit --report <new-json-path>` to save before/after records and commit. Amounts, accounts, posting dates and statuses are checked unchanged.

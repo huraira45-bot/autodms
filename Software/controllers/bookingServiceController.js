@@ -45,7 +45,7 @@ exports.options = run(async (req, res) => {
   const pool = await getPool();
   const r = await pool.request().query(`
  SELECT VendorID,VendorName,ServiceType,Contact,IsActive FROM dms_ServiceVendors ORDER BY VendorName;
- SELECT e.EmployeeID,e.EmployeeName FROM dms_SalesExecutives s JOIN gen_EmployeeInfo e ON e.EmployeeID=s.EmployeeID WHERE s.IsEnabled=1 AND ${activeEmployeeSql} ORDER BY e.EmployeeName;
+ SELECT e.EmployeeID,e.EmployeeName FROM gen_EmployeeInfo e WHERE ${activeEmployeeSql} ORDER BY e.EmployeeName;
  SELECT b.GLCAID,g.GLCode,g.GLTitle FROM dms_BankAccounts b JOIN GLChartOFAccount g ON g.GLCAID=b.GLCAID WHERE b.IsActive=1 ORDER BY g.GLCode;`);
   res.json({ vendors: r.recordsets[0], employees: r.recordsets[1], banks: r.recordsets[2] });
 });
